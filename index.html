@@ -100,9 +100,9 @@
                     <span>Share &amp; Cloud Setup</span>
                     <span id="autosync-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500" title="Auto-Sync Active"></span>
                 </button>
-                <button id="btn-sample-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-2xs">
+                <button id="btn-sample-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs">
                     <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
-                    <span class="hidden xl:inline">Sample (2026–2027)</span>
+                    <span class="hidden md:inline">Sample Data</span>
                 </button>
                 <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs">
                     <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
@@ -605,7 +605,7 @@
                         </div>
                         <h3 id="empty-state-title" class="text-sm font-semibold text-slate-900">No expenses deducted for January 2027 yet</h3>
                         <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
-                            Your budget line items are ready. Log an expense on the left, switch to another month/year above, or click <strong class="font-medium text-slate-700">"Load Sample (2026–2027)"</strong> to preview multi-year data.
+                            Your budget line items are ready. Log an expense on the left or switch to another month/year above to view or plan your household budget.
                         </p>
                     </div>
 
@@ -825,7 +825,7 @@
         (function () {
             // --- Google OAuth & Cloud Sync Configuration ---
             // Paste your Google Cloud OAuth 2.0 Web Client ID here before deploying so everyone can sign in immediately:
-            const DEFAULT_GOOGLE_CLIENT_ID = '';
+            const DEFAULT_GOOGLE_CLIENT_ID = '870764886472-iul28gnfp88mialf8fic9pchvdq7ugea.apps.googleusercontent.com';
             const GOOGLE_CLIENT_ID_STORAGE_KEY = 'household_expenses_google_client_id';
             const DRIVE_CLOUD_FILENAME = 'house_hold_expenses_cloud.json';
             const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file openid email profile';
@@ -868,12 +868,7 @@
             ];
 
             function getDefaultBudgetLines() {
-                return [
-                    { id: 'bl_electricity', name: 'Electricity', limit: 20000, styleIdx: 0 },
-                    { id: 'bl_groceries', name: 'Groceries', limit: 17000, styleIdx: 1 },
-                    { id: 'bl_711', name: '711 Food Trips', limit: 3000, styleIdx: 2 },
-                    { id: 'bl_gas', name: 'Gas / Transportation', limit: 7000, styleIdx: 3 }
-                ];
+                return [];
             }
 
             // --- Application State (Period-Partitioned) ---
@@ -882,10 +877,10 @@
                 activeYear: '2027',
                 activeMonth: '01', // '01'..'12' or 'ALL'
                 years: ['2024', '2025', '2026', '2027', '2028', '2029', '2030'],
-                defaultTemplateLines: getDefaultBudgetLines(),
+                defaultTemplateLines: [],
                 periods: {
                     '2027-01': {
-                        budgetLines: getDefaultBudgetLines(),
+                        budgetLines: [],
                         expenses: []
                     }
                 },
@@ -893,25 +888,21 @@
                 updatedAt: 0
             };
 
-            // Google Auth & Cloud Sync Runtime State
-            let googleAuth = {
-                clientId: localStorage.getItem(GOOGLE_CLIENT_ID_STORAGE_KEY) || DEFAULT_GOOGLE_CLIENT_ID,
-                accessToken: null,
-                tokenClient: null,
-                user: null,
-                driveFileId: null,
-                isSyncing: false,
-                syncTimer: null
-            };
-
-            let deferredInstallPrompt = null;
-            let autoSyncFileHandle = null;
             let modalConfirmCallback = null;
-            let toastTimeout = null;
+            let fileHandle = null; // File System Access API handle for desktop auto-sync
+            let deferredInstallPrompt = null; // PWA BeforeInstallPromptEvent
 
-            // --- DOM Elements ---
+            // Google Auth & Drive Sync Runtime State
+            let googleTokenClient = null;
+            let googleAccessToken = null;
+            let googleTokenExpiresAt = 0;
+            let googleUserProfile = null;
+            let driveCloudFileId = null;
+            let cloudSyncDebounceTimer = null;
+
+            // --- DOM Element Cache ---
             const el = {
-                // Google Auth & PWA Install
+                // Google Auth & PWA Header Elements
                 btnGoogleSignin: document.getElementById('btn-google-signin'),
                 googleUserChip: document.getElementById('google-user-chip'),
                 googleUserAvatar: document.getElementById('google-user-avatar'),
@@ -932,7 +923,7 @@
                 btnClearExpenses: document.getElementById('btn-clear-expenses'),
                 btnResetAll: document.getElementById('btn-reset-all'),
 
-                // Period Navigator
+                // Period Navigation
                 btnPrevPeriod: document.getElementById('btn-prev-period'),
                 periodYearSelect: document.getElementById('period-year-select'),
                 btnAddYear: document.getElementById('btn-add-year'),
@@ -945,7 +936,7 @@
                 btnSaveAsTemplate: document.getElementById('btn-save-as-template'),
                 monthPillsStrip: document.getElementById('month-pills-strip'),
 
-                // Annual Overview Section
+                // Annual Overview
                 annualOverviewSection: document.getElementById('annual-overview-section'),
                 annualHeading: document.getElementById('annual-heading'),
                 btnExportYearCsv: document.getElementById('btn-export-year-csv'),
@@ -960,6 +951,8 @@
                 masterPlanHeading: document.getElementById('master-plan-heading'),
                 allocationStatusNote: document.getElementById('allocation-status-note'),
                 currencySelect: document.getElementById('currency-select'),
+
+                // Summary Metrics
                 metricTotalBudget: document.getElementById('metric-total-budget'),
                 metricTotalExpenses: document.getElementById('metric-total-expenses'),
                 remainingCard: document.getElementById('remaining-card'),
@@ -998,8 +991,9 @@
                 previewWarningText: document.getElementById('preview-warning-text'),
                 btnSubmitExpense: document.getElementById('btn-submit-expense'),
 
-                // Ledger Table
+                // Ledger
                 ledgerHeading: document.getElementById('ledger-heading'),
+                itemsCountPill: document.getElementById('items-count-pill'),
                 searchExpenses: document.getElementById('search-expenses'),
                 filterBudgetLine: document.getElementById('filter-budget-line'),
                 expenseTableBody: document.getElementById('expense-table-body'),
@@ -1009,7 +1003,7 @@
                 footerTotalDeducted: document.getElementById('footer-total-deducted'),
                 footerFinalBalance: document.getElementById('footer-final-balance'),
 
-                // Backup & Cloud Setup Modal
+                // Backup & Share Modal
                 backupModal: document.getElementById('backup-modal'),
                 btnCloseBackup: document.getElementById('btn-close-backup'),
                 btnDoneBackup: document.getElementById('btn-done-backup'),
@@ -1020,9 +1014,9 @@
                 btnCopyAppLink: document.getElementById('btn-copy-app-link'),
                 btnDownloadJson: document.getElementById('btn-download-json'),
                 inputRestoreJson: document.getElementById('input-restore-json'),
+                autosyncStatusText: document.getElementById('autosync-status-text'),
                 btnLinkAutosync: document.getElementById('btn-link-autosync'),
                 btnLinkAutosyncLabel: document.getElementById('btn-link-autosync-label'),
-                autosyncStatusText: document.getElementById('autosync-status-text'),
                 lastBackupLabel: document.getElementById('last-backup-label'),
 
                 // Install Modal
@@ -1031,7 +1025,7 @@
                 btnDoneInstall: document.getElementById('btn-done-install'),
                 installInstructionsBody: document.getElementById('install-instructions-body'),
 
-                // Confirm / Add Year Modal
+                // Confirm Modal
                 confirmModal: document.getElementById('confirm-modal'),
                 modalIconBox: document.getElementById('modal-icon-box'),
                 modalTitle: document.getElementById('modal-title'),
@@ -1043,22 +1037,14 @@
 
                 // Toast
                 toast: document.getElementById('toast'),
+                toastIcon: document.getElementById('toast-icon'),
                 toastMessage: document.getElementById('toast-message')
             };
 
             // --- Utility & Formatting Helpers ---
-            function formatMoney(amount) {
-                const cfg = CURRENCY_CONFIG[state.currency] || CURRENCY_CONFIG.PHP;
-                const val = Number(amount) || 0;
-                const absFormatted = Math.abs(val).toLocaleString(cfg.locale, {
-                    minimumFractionDigits: cfg.decimals,
-                    maximumFractionDigits: cfg.decimals
-                });
-                return val < 0 ? `-${cfg.symbol}${absFormatted}` : `${cfg.symbol}${absFormatted}`;
-            }
-
             function escapeHTML(str) {
-                return String(str || '')
+                if (str === null || str === undefined) return '';
+                return String(str)
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
@@ -1066,51 +1052,45 @@
                     .replace(/'/g, '&#39;');
             }
 
-            function getTodayISO() {
-                const now = new Date();
-                const y = now.getFullYear();
-                const m = String(now.getMonth() + 1).padStart(2, '0');
-                const d = String(now.getDate()).padStart(2, '0');
-                return `${y}-${m}-${d}`;
+            function formatMoney(amount) {
+                const cfg = CURRENCY_CONFIG[state.currency] || CURRENCY_CONFIG.PHP;
+                const val = Number(amount) || 0;
+                const isNeg = val < 0;
+                const absFormatted = Math.abs(val).toLocaleString(cfg.locale, {
+                    minimumFractionDigits: cfg.decimals,
+                    maximumFractionDigits: cfg.decimals
+                });
+                return `${isNeg ? '-' : ''}${cfg.symbol}${absFormatted}`;
             }
 
-            function formatReadableDate(isoDate) {
-                if (!isoDate) return '';
-                const parts = isoDate.split('-');
-                if (parts.length !== 3) return isoDate;
-                const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-                if (isNaN(dt.getTime())) return isoDate;
-                return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            function formatDate(isoStr) {
+                if (!isoStr) return '';
+                const parts = isoStr.split('-');
+                if (parts.length !== 3) return isoStr;
+                const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                if (isNaN(d.getTime())) return isoStr;
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             }
 
             function getMonthMeta(monthNum) {
-                return MONTH_NAMES.find((m) => m.num === String(monthNum)) || MONTH_NAMES[0];
+                return MONTH_NAMES.find(m => m.num === monthNum) || { num: monthNum, short: monthNum, full: monthNum };
             }
 
-            function getStyleForLine(line, fallbackIdx) {
-                const idx = typeof line.styleIdx === 'number' ? line.styleIdx : fallbackIdx;
-                return PALETTE_STYLES[idx % PALETTE_STYLES.length];
+            function getPeriodKey(year, month) {
+                return `${year}-${month}`;
             }
 
             function cloneLines(lines) {
-                return (lines || []).map((l, idx) => ({
-                    id: l.id || ('bl_' + idx + '_' + Math.random().toString(36).slice(2, 6)),
-                    name: String(l.name || 'Budget Line'),
+                return (lines || []).map(l => ({
+                    id: l.id,
+                    name: l.name,
                     limit: Number(l.limit) || 0,
-                    styleIdx: typeof l.styleIdx === 'number' ? l.styleIdx : (idx % PALETTE_STYLES.length)
+                    styleIdx: typeof l.styleIdx === 'number' ? l.styleIdx : 0
                 }));
             }
 
-            function ensureYearInList(yearStr) {
-                const y = String(yearStr);
-                if (!state.years.includes(y)) {
-                    state.years.push(y);
-                    state.years.sort((a, b) => Number(a) - Number(b));
-                }
-            }
-
-            function ensurePeriodExists(yearStr, monthStr) {
-                const key = `${yearStr}-${monthStr}`;
+            function ensurePeriodExists(year, month) {
+                const key = getPeriodKey(year, month);
                 if (!state.periods[key]) {
                     state.periods[key] = {
                         budgetLines: cloneLines(state.defaultTemplateLines),
@@ -1120,90 +1100,606 @@
                 return state.periods[key];
             }
 
-            function getActivePeriodData() {
+            function getActivePeriod() {
                 const month = state.activeMonth === 'ALL' ? '01' : state.activeMonth;
                 return ensurePeriodExists(state.activeYear, month);
             }
 
-            function getPreviousPeriodKey(yearStr, monthStr) {
-                const m = Number(monthStr);
-                if (m > 1) {
-                    return `${yearStr}-${String(m - 1).padStart(2, '0')}`;
-                }
-                return `${Number(yearStr) - 1}-12`;
-            }
-
             function getDefaultDateForActivePeriod() {
-                const today = getTodayISO();
-                const prefix = `${state.activeYear}-${state.activeMonth === 'ALL' ? '01' : state.activeMonth}`;
-                if (today.startsWith(prefix)) return today;
-                return `${prefix}-01`;
+                const month = state.activeMonth === 'ALL' ? '01' : state.activeMonth;
+                const today = new Date();
+                const curY = String(today.getFullYear());
+                const curM = String(today.getMonth() + 1).padStart(2, '0');
+                if (curY === state.activeYear && curM === month) {
+                    return `${curY}-${curM}-${String(today.getDate()).padStart(2, '0')}`;
+                }
+                return `${state.activeYear}-${month}-01`;
             }
 
-            function showToast(message) {
-                if (!el.toast || !el.toastMessage) return;
-                el.toastMessage.textContent = message;
+            let toastTimer = null;
+            function showToast(msg, isError = false) {
+                el.toastMessage.textContent = msg;
+                if (isError) {
+                    el.toastIcon.setAttribute('data-lucide', 'alert-circle');
+                    el.toastIcon.className = 'w-4 h-4 text-rose-400';
+                } else {
+                    el.toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                    el.toastIcon.className = 'w-4 h-4 text-emerald-400';
+                }
+                lucide.createIcons();
                 el.toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
-                clearTimeout(toastTimeout);
-                toastTimeout = setTimeout(() => {
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
                     el.toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
                 }, 3200);
             }
 
-            function openConfirmModal(title, message, confirmLabel, onConfirm, options = {}) {
-                el.modalTitle.textContent = title;
-                el.modalMessage.textContent = message;
-                el.modalConfirm.textContent = confirmLabel || 'Confirm';
-                modalConfirmCallback = onConfirm;
+            // --- PWA Manifest & Dynamic Icon Generation ---
+            function setupPWAManifestAndIcons() {
+                try {
+                    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><path d="M136 184c0-22.1 17.9-40 40-40h168c13.3 0 24 10.7 24 24v24h16c17.7 0 32 14.3 32 32v112c0 17.7-14.3 32-32 32H176c-22.1 0-40-17.9-40-40V184zm232 64c-13.3 0-24 10.7-24 24s10.7 24 24 24h24v-48h-24z" fill="#ffffff"/></svg>`;
+                    const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+                    const appleLink = document.getElementById('apple-touch-icon-link');
+                    if (appleLink) appleLink.href = iconUrl;
 
-                if (options.isInput) {
-                    el.modalInputWrapper.classList.remove('hidden');
-                    el.modalYearInput.value = options.defaultValue || '';
-                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors';
-                } else {
-                    el.modalInputWrapper.classList.add('hidden');
-                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors';
-                }
-
-                el.confirmModal.classList.remove('hidden');
-                el.confirmModal.classList.add('flex');
-                if (options.isInput) {
-                    setTimeout(() => el.modalYearInput.focus(), 50);
+                    const manifest = {
+                        name: 'House Hold Expenses — Smart Expense & Budget Ledger',
+                        short_name: 'House Hold Expenses',
+                        description: 'Monthly and yearly household expense & budget guardrail tracker with Google Drive sync.',
+                        start_url: window.location.href.split('#')[0],
+                        display: 'standalone',
+                        background_color: '#f8fafc',
+                        theme_color: '#4f46e5',
+                        icons: [
+                            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+                            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+                        ]
+                    };
+                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const manifestLink = document.getElementById('pwa-manifest-link');
+                    if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+                } catch (err) {
+                    console.warn('PWA manifest setup skipped:', err);
                 }
             }
 
-            function closeConfirmModal() {
-                el.confirmModal.classList.add('hidden');
-                el.confirmModal.classList.remove('flex');
-                modalConfirmCallback = null;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+            });
+
+            // --- Persistence (LocalStorage + Optional Desktop File + Google Drive Cloud) ---
+            async function writeToLinkedDriveFile(jsonString) {
+                if (!fileHandle) return;
+                try {
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(jsonString);
+                    await writable.close();
+                } catch (err) {
+                    console.warn('Desktop Drive auto-sync write failed:', err);
+                    fileHandle = null;
+                    el.autosyncDot.classList.add('hidden');
+                }
+            }
+
+            function saveState(skipCloudSync = false) {
+                state.updatedAt = Date.now();
+                const serialized = JSON.stringify(state);
+                try {
+                    localStorage.setItem(STORAGE_KEY, serialized);
+                } catch (e) {
+                    console.error('Failed to save to localStorage:', e);
+                }
+                if (fileHandle) {
+                    writeToLinkedDriveFile(serialized);
+                }
+                if (!skipCloudSync && googleAccessToken) {
+                    scheduleCloudSync();
+                }
+            }
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            state.currency = CURRENCY_CONFIG[parsed.currency] ? parsed.currency : 'PHP';
+                            state.activeYear = parsed.activeYear || '2027';
+                            state.activeMonth = parsed.activeMonth || '01';
+                            state.years = Array.isArray(parsed.years) && parsed.years.length > 0
+                                ? parsed.years
+                                : ['2024', '2025', '2026', '2027', '2028', '2029', '2030'];
+                            if (!state.years.includes(state.activeYear)) {
+                                state.years.push(state.activeYear);
+                                state.years.sort();
+                            }
+                            state.defaultTemplateLines = Array.isArray(parsed.defaultTemplateLines)
+                                ? cloneLines(parsed.defaultTemplateLines)
+                                : [];
+                            state.periods = parsed.periods && typeof parsed.periods === 'object'
+                                ? parsed.periods
+                                : { '2027-01': { budgetLines: [], expenses: [] } };
+                            state.lastBackupAt = parsed.lastBackupAt || null;
+                            state.updatedAt = parsed.updatedAt || 0;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Failed to load state:', e);
+                }
+                el.currencySelect.value = state.currency;
+            }
+
+            // --- Google Sign-In & Google Drive REST API Integration ---
+            function getConfiguredGoogleClientId() {
+                const stored = (localStorage.getItem(GOOGLE_CLIENT_ID_STORAGE_KEY) || '').trim();
+                return stored || DEFAULT_GOOGLE_CLIENT_ID.trim();
+            }
+
+            function updateCloudSyncBadge(status, text) {
+                if (!el.cloudSyncDot || !el.cloudSyncText) return;
+                el.cloudSyncText.textContent = text;
+                if (status === 'syncing') {
+                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+                    if (el.iconSyncNow) el.iconSyncNow.classList.add('animate-spin');
+                } else if (status === 'error') {
+                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+                    if (el.iconSyncNow) el.iconSyncNow.classList.remove('animate-spin');
+                } else {
+                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                    if (el.iconSyncNow) el.iconSyncNow.classList.remove('animate-spin');
+                }
+            }
+
+            function updateGoogleAuthUI() {
+                const clientId = getConfiguredGoogleClientId();
+                if (el.clientIdStatusBadge) {
+                    if (clientId) {
+                        el.clientIdStatusBadge.textContent = 'Configured';
+                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-800';
+                    } else {
+                        el.clientIdStatusBadge.textContent = 'Client ID Needed';
+                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-800';
+                    }
+                }
+
+                if (googleAccessToken && googleUserProfile) {
+                    el.btnGoogleSignin.classList.add('hidden');
+                    el.googleUserChip.classList.remove('hidden');
+                    el.googleUserChip.classList.add('flex');
+                    el.googleUserName.textContent = googleUserProfile.name || googleUserProfile.email || 'Google User';
+                    if (googleUserProfile.picture) {
+                        el.googleUserAvatar.src = googleUserProfile.picture;
+                        el.googleUserAvatar.classList.remove('hidden');
+                        el.googleUserInitial.classList.add('hidden');
+                    } else {
+                        el.googleUserAvatar.classList.add('hidden');
+                        el.googleUserInitial.classList.remove('hidden');
+                        el.googleUserInitial.textContent = (googleUserProfile.name || googleUserProfile.email || 'G')[0].toUpperCase();
+                    }
+                } else {
+                    el.btnGoogleSignin.classList.remove('hidden');
+                    el.googleUserChip.classList.add('hidden');
+                    el.googleUserChip.classList.remove('flex');
+                }
+            }
+
+            function initGoogleTokenClient() {
+                const clientId = getConfiguredGoogleClientId();
+                if (!clientId || typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+                    return false;
+                }
+                googleTokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: DRIVE_SCOPE,
+                    callback: async (tokenResponse) => {
+                        if (tokenResponse && tokenResponse.access_token) {
+                            googleAccessToken = tokenResponse.access_token;
+                            googleTokenExpiresAt = Date.now() + ((Number(tokenResponse.expires_in) || 3500) * 1000);
+                            await fetchGoogleUserProfile();
+                            updateGoogleAuthUI();
+                            await syncWithGoogleDrive(true);
+                        } else if (tokenResponse && tokenResponse.error) {
+                            showToast('Google Sign-In cancelled or failed.', true);
+                        }
+                    }
+                });
+                return true;
+            }
+
+            async function fetchGoogleUserProfile() {
+                if (!googleAccessToken) return;
+                try {
+                    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                        headers: { Authorization: `Bearer ${googleAccessToken}` }
+                    });
+                    if (res.ok) {
+                        googleUserProfile = await res.json();
+                    }
+                } catch (err) {
+                    console.warn('Could not fetch Google user profile:', err);
+                }
+            }
+
+            async function findDriveCloudFile() {
+                const q = encodeURIComponent(`name='${DRIVE_CLOUD_FILENAME}' and trashed=false`);
+                const url = `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)`;
+                const res = await fetch(url, {
+                    headers: { Authorization: `Bearer ${googleAccessToken}` }
+                });
+                if (!res.ok) throw new Error(`Drive search failed (${res.status})`);
+                const data = await res.json();
+                return data.files && data.files.length > 0 ? data.files[0] : null;
+            }
+
+            async function downloadDriveCloudFile(fileId) {
+                const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
+                const res = await fetch(url, {
+                    headers: { Authorization: `Bearer ${googleAccessToken}` }
+                });
+                if (!res.ok) throw new Error(`Drive download failed (${res.status})`);
+                return await res.json();
+            }
+
+            async function uploadDriveCloudFile(existingFileId) {
+                const metadata = {
+                    name: DRIVE_CLOUD_FILENAME,
+                    mimeType: 'application/json'
+                };
+                const boundary = '-------household_expenses_boundary_' + Date.now();
+                const body = [
+                    `--${boundary}`,
+                    'Content-Type: application/json; charset=UTF-8',
+                    '',
+                    JSON.stringify(metadata),
+                    `--${boundary}`,
+                    'Content-Type: application/json',
+                    '',
+                    JSON.stringify(state),
+                    `--${boundary}--`
+                ].join('\r\n');
+
+                const uploadUrl = existingFileId
+                    ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart`
+                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+                const res = await fetch(uploadUrl, {
+                    method: existingFileId ? 'PATCH' : 'POST',
+                    headers: {
+                        Authorization: `Bearer ${googleAccessToken}`,
+                        'Content-Type': `multipart/related; boundary=${boundary}`
+                    },
+                    body
+                });
+                if (!res.ok) throw new Error(`Drive upload failed (${res.status})`);
+                const saved = await res.json();
+                if (saved && saved.id) driveCloudFileId = saved.id;
+            }
+
+            async function syncWithGoogleDrive(isInitialLogin = false) {
+                if (!googleAccessToken) return;
+                if (Date.now() > googleTokenExpiresAt - 60000) {
+                    if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' });
+                    return;
+                }
+
+                updateCloudSyncBadge('syncing', 'Syncing...');
+                try {
+                    const existing = driveCloudFileId ? { id: driveCloudFileId } : await findDriveCloudFile();
+                    if (existing && existing.id) {
+                        driveCloudFileId = existing.id;
+                        if (isInitialLogin) {
+                            const cloudData = await downloadDriveCloudFile(driveCloudFileId);
+                            const localHasData = Object.values(state.periods || {}).some(p => (p.budgetLines && p.budgetLines.length > 0) || (p.expenses && p.expenses.length > 0));
+                            const cloudHasData = cloudData && cloudData.periods && Object.values(cloudData.periods).some(p => (p.budgetLines && p.budgetLines.length > 0) || (p.expenses && p.expenses.length > 0));
+
+                            if (cloudHasData && (!localHasData || (cloudData.updatedAt || 0) >= (state.updatedAt || 0))) {
+                                state = {
+                                    ...state,
+                                    ...cloudData
+                                };
+                                saveState(true);
+                                renderAll();
+                                updateCloudSyncBadge('synced', 'Synced to Drive');
+                                showToast('Loaded your budget data from Google Drive!');
+                                return;
+                            }
+                        }
+                    }
+                    await uploadDriveCloudFile(driveCloudFileId);
+                    updateCloudSyncBadge('synced', 'Synced to Drive');
+                    if (isInitialLogin) {
+                        showToast('Connected & backed up to your Google Drive!');
+                    }
+                } catch (err) {
+                    console.error('Google Drive sync error:', err);
+                    updateCloudSyncBadge('error', 'Sync Error');
+                    showToast('Google Drive sync failed. Check Drive API permissions.', true);
+                }
+            }
+
+            function scheduleCloudSync() {
+                clearTimeout(cloudSyncDebounceTimer);
+                updateCloudSyncBadge('syncing', 'Saving...');
+                cloudSyncDebounceTimer = setTimeout(() => {
+                    syncWithGoogleDrive(false);
+                }, 1200);
+            }
+
+            // --- Calculations & Analytics ---
+            function computePeriodMetrics(year, month) {
+                const period = ensurePeriodExists(year, month);
+                const lines = period.budgetLines || [];
+                const expenses = period.expenses || [];
+
+                const spentByLine = {};
+                lines.forEach(l => { spentByLine[l.id] = 0; });
+                expenses.forEach(exp => {
+                    if (spentByLine[exp.budgetLineId] === undefined) {
+                        spentByLine[exp.budgetLineId] = 0;
+                    }
+                    spentByLine[exp.budgetLineId] += Number(exp.amount) || 0;
+                });
+
+                const lineStats = lines.map((line, idx) => {
+                    const limit = Number(line.limit) || 0;
+                    const spent = spentByLine[line.id] || 0;
+                    const remaining = limit - spent;
+                    const pct = limit > 0 ? (spent / limit) * 100 : (spent > 0 ? 100 : 0);
+                    let status = 'ontrack';
+                    if (spent > limit) status = 'exceeded';
+                    else if (limit > 0 && pct >= 80) status = 'near';
+
+                    const style = PALETTE_STYLES[(typeof line.styleIdx === 'number' ? line.styleIdx : idx) % PALETTE_STYLES.length];
+                    return { ...line, limit, spent, remaining, pct, status, style };
+                });
+
+                const totalPlanned = lineStats.reduce((sum, l) => sum + l.limit, 0);
+                const totalSpent = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+                const totalRemaining = totalPlanned - totalSpent;
+
+                return {
+                    period,
+                    lineStats,
+                    totalPlanned,
+                    totalSpent,
+                    totalRemaining,
+                    txCount: expenses.length
+                };
+            }
+
+            // --- Rendering Functions ---
+            function renderPeriodControls() {
+                // Year select options
+                el.periodYearSelect.innerHTML = state.years
+                    .slice()
+                    .sort()
+                    .map(y => `<option value="${escapeHTML(y)}" ${y === state.activeYear ? 'selected' : ''}>${escapeHTML(y)}</option>`)
+                    .join('');
+
+                el.periodMonthSelect.value = state.activeMonth;
+
+                // Annual YTD pill
+                let annualPlanned = 0;
+                let annualSpent = 0;
+                MONTH_NAMES.forEach(m => {
+                    const stats = computePeriodMetrics(state.activeYear, m.num);
+                    annualPlanned += stats.totalPlanned;
+                    annualSpent += stats.totalSpent;
+                });
+                el.ytdLabel.textContent = `${state.activeYear} Annual Total:`;
+                el.ytdSpentVsBudget.textContent = `${formatMoney(annualSpent)} / ${formatMoney(annualPlanned)}`;
+
+                // Toggle template buttons visibility
+                if (state.activeMonth === 'ALL') {
+                    el.monthlyTemplateActions.classList.add('hidden');
+                } else {
+                    el.monthlyTemplateActions.classList.remove('hidden');
+                }
+
+                // Quick 12-Month Strip + Year Pill
+                const pillsHtml = MONTH_NAMES.map(m => {
+                    const isActive = state.activeMonth === m.num;
+                    const p = state.periods[getPeriodKey(state.activeYear, m.num)];
+                    const hasActivity = p && ((p.expenses && p.expenses.length > 0) || (p.budgetLines && p.budgetLines.length > 0));
+                    return `
+                        <button type="button" data-pill-month="${m.num}" class="relative py-1.5 px-1 rounded-xl text-xs font-semibold transition-all text-center ${
+                            isActive
+                                ? 'bg-indigo-600 text-white shadow-2xs'
+                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
+                        }">
+                            ${m.short}
+                            ${hasActivity && !isActive ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-400"></span>' : ''}
+                        </button>
+                    `;
+                }).join('') + `
+                    <button type="button" data-pill-month="ALL" class="py-1.5 px-1.5 rounded-xl text-xs font-bold transition-all text-center ${
+                        state.activeMonth === 'ALL'
+                            ? 'bg-slate-900 text-white shadow-2xs'
+                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70'
+                    }">
+                        Year
+                    </button>
+                `;
+                el.monthPillsStrip.innerHTML = pillsHtml;
+            }
+
+            function renderAnnualOverview() {
+                el.annualHeading.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    </span>
+                    ${escapeHTML(state.activeYear)} Annual Budget &amp; Expense Summary
+                `;
+
+                let yearPlanned = 0;
+                let yearSpent = 0;
+                let yearTxCount = 0;
+
+                const rowsHtml = MONTH_NAMES.map(m => {
+                    const stats = computePeriodMetrics(state.activeYear, m.num);
+                    yearPlanned += stats.totalPlanned;
+                    yearSpent += stats.totalSpent;
+                    yearTxCount += stats.txCount;
+
+                    const pct = stats.totalPlanned > 0 ? Math.min(100, Math.round((stats.totalSpent / stats.totalPlanned) * 100)) : 0;
+                    const barColor = stats.totalRemaining < 0 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
+                    const remClass = stats.totalRemaining < 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
+
+                    return `
+                        <tr class="hover:bg-slate-50/90 transition-colors cursor-pointer" data-open-month="${m.num}">
+                            <td class="py-3.5 pl-4 pr-3 font-bold text-slate-900">
+                                ${m.full} ${escapeHTML(state.activeYear)}
+                                <span class="ml-1.5 text-[11px] font-normal text-slate-400">(${stats.txCount} items)</span>
+                            </td>
+                            <td class="py-3.5 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatMoney(stats.totalPlanned)}</td>
+                            <td class="py-3.5 px-3 text-right font-semibold text-slate-900 tabular-nums">${formatMoney(stats.totalSpent)}</td>
+                            <td class="py-3.5 px-3 text-right tabular-nums ${remClass}">${formatMoney(stats.totalRemaining)}</td>
+                            <td class="py-3.5 px-3 w-40">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-slate-500 w-8 text-right tabular-nums">${pct}%</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 pl-3 pr-4 text-right">
+                                <button type="button" data-open-month="${m.num}" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                                    Open
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const yearRemaining = yearPlanned - yearSpent;
+                el.annualMetricPlanned.textContent = formatMoney(yearPlanned);
+                el.annualMetricSpent.textContent = formatMoney(yearSpent);
+                el.annualMetricRemaining.textContent = formatMoney(yearRemaining);
+                el.annualMetricRemaining.className = `text-xl sm:text-2xl font-extrabold tabular-nums ${yearRemaining < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+                el.annualMetricTxCount.textContent = `${yearTxCount} ${yearTxCount === 1 ? 'item' : 'items'}`;
+                el.annualMonthsTbody.innerHTML = rowsHtml;
+            }
+
+            function renderBudgetLinesGrid(lineStats) {
+                if (lineStats.length === 0) {
+                    el.budgetLinesGrid.innerHTML = `
+                        <div class="col-span-full py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            No budget line items set up yet. Add your first line item above (e.g., Electricity, Groceries) or click <strong>Sample Data</strong> in the header to test with examples.
+                        </div>
+                    `;
+                    return;
+                }
+
+                el.budgetLinesGrid.innerHTML = lineStats.map(line => {
+                    const clampedPct = Math.min(100, Math.max(0, line.pct));
+                    let badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-100 text-emerald-700">On Track</span>`;
+                    let barColor = 'bg-emerald-500';
+                    let cardBorder = 'border-slate-200/80';
+                    let remColor = 'text-emerald-700';
+
+                    if (line.status === 'exceeded') {
+                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-rose-100 text-rose-700">Exceeded</span>`;
+                        barColor = 'bg-rose-500';
+                        cardBorder = 'border-rose-300 bg-rose-50/20';
+                        remColor = 'text-rose-600';
+                    } else if (line.status === 'near') {
+                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800">Near Limit</span>`;
+                        barColor = 'bg-amber-500';
+                        cardBorder = 'border-amber-300 bg-amber-50/20';
+                        remColor = 'text-amber-700';
+                    }
+
+                    return `
+                        <div class="p-4 rounded-xl border ${cardBorder} bg-white shadow-2xs flex flex-col justify-between gap-3 transition-all">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-8 h-8 rounded-lg ${line.style.iconBg} flex items-center justify-center shrink-0">
+                                        <i data-lucide="${line.style.icon}" class="w-4 h-4"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHTML(line.name)}">${escapeHTML(line.name)}</h3>
+                                        <p class="text-[11px] text-slate-500 tabular-nums">Cap: ${formatMoney(line.limit)}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" data-edit-line="${escapeHTML(line.id)}" title="Edit budget line" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" data-delete-line="${escapeHTML(line.id)}" title="Delete budget line" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-xs tabular-nums">
+                                    <span class="text-slate-500">Spent: <strong class="text-slate-800">${formatMoney(line.spent)}</strong></span>
+                                    ${badgeHtml}
+                                </div>
+                                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${clampedPct}%"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-xs pt-0.5 tabular-nums">
+                                    <span class="text-slate-500">${Math.round(line.pct)}% used</span>
+                                    <span class="font-bold ${remColor}">
+                                        ${line.remaining < 0 ? 'Over by ' + formatMoney(Math.abs(line.remaining)) : formatMoney(line.remaining) + ' left'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderExpenseSelects(lineStats) {
+                const prevSelected = el.expenseBudgetLine.value;
+                const prevFilter = el.filterBudgetLine.value;
+
+                if (lineStats.length === 0) {
+                    el.expenseBudgetLine.innerHTML = `<option value="">-- Add a budget line first --</option>`;
+                } else {
+                    el.expenseBudgetLine.innerHTML = lineStats.map(l =>
+                        `<option value="${escapeHTML(l.id)}">${escapeHTML(l.name)} (${formatMoney(l.remaining)} left)</option>`
+                    ).join('');
+                    if (lineStats.some(l => l.id === prevSelected)) {
+                        el.expenseBudgetLine.value = prevSelected;
+                    }
+                }
+
+                el.filterBudgetLine.innerHTML = `<option value="ALL">All Budget Lines</option>` +
+                    lineStats.map(l => `<option value="${escapeHTML(l.id)}">${escapeHTML(l.name)}</option>`).join('');
+                if (prevFilter === 'ALL' || lineStats.some(l => l.id === prevFilter)) {
+                    el.filterBudgetLine.value = prevFilter;
+                }
             }
 
             function updateLiveImpactPreview() {
-                if (state.activeMonth === 'ALL') return;
-                const period = getActivePeriodData();
-                const lineId = el.expenseBudgetLine.value;
+                const period = getActivePeriod();
+                const selectedLineId = el.expenseBudgetLine.value;
+                const line = (period.budgetLines || []).find(l => l.id === selectedLineId);
                 const amountVal = parseFloat(el.expenseAmount.value) || 0;
                 const editingId = el.editExpenseId.value;
 
-                const line = period.budgetLines.find((b) => b.id === lineId);
                 if (!line) {
                     el.previewCurrentBal.textContent = formatMoney(0);
                     el.previewAfterBal.textContent = formatMoney(0);
+                    el.previewAfterBal.className = 'font-bold text-slate-600 tabular-nums';
                     el.previewWarningText.classList.add('hidden');
                     return;
                 }
 
-                const spentExcludingCurrent = period.expenses
-                    .filter((exp) => exp.budgetLineId === lineId && exp.id !== editingId)
-                    .reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+                const spentWithoutEdited = (period.expenses || [])
+                    .filter(e => e.budgetLineId === line.id && e.id !== editingId)
+                    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
-                const currentLineRemaining = line.limit - spentExcludingCurrent;
-                const afterLineRemaining = currentLineRemaining - amountVal;
+                const currentRemaining = (Number(line.limit) || 0) - spentWithoutEdited;
+                const afterRemaining = currentRemaining - amountVal;
 
-                el.previewCurrentBal.textContent = formatMoney(currentLineRemaining);
-                el.previewAfterBal.textContent = formatMoney(afterLineRemaining);
+                el.previewCurrentBal.textContent = formatMoney(currentRemaining);
+                el.previewAfterBal.textContent = formatMoney(afterRemaining);
 
-                if (afterLineRemaining < 0) {
+                if (afterRemaining < 0) {
                     el.previewAfterBal.className = 'font-bold text-rose-600 tabular-nums';
                     el.previewWarningText.classList.remove('hidden');
                     el.liveImpactBox.className = 'p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 text-xs space-y-1.5 transition-colors';
@@ -1214,588 +1710,124 @@
                 }
             }
 
-            // --- Persistence & Desktop Drive Auto-Sync ---
-            async function writeToLinkedDriveFile() {
-                if (!autoSyncFileHandle) return;
-                try {
-                    const writable = await autoSyncFileHandle.createWritable();
-                    await writable.write(JSON.stringify(buildBackupPayload(), null, 2));
-                    await writable.close();
-                } catch (err) {
-                    console.warn('Auto-sync write skipped:', err);
-                }
-            }
+            function renderExpensesLedger(period, lineStats, totalPlanned) {
+                const lineMap = {};
+                lineStats.forEach(l => { lineMap[l.id] = l; });
 
-            function saveState(options = {}) {
-                if (!options.preserveTimestamp) {
-                    state.updatedAt = Date.now();
-                }
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                    writeToLinkedDriveFile();
-                } catch (err) {
-                    console.error('Failed to save to localStorage:', err);
-                }
-                if (!options.skipCloudSync && googleAuth.accessToken) {
-                    scheduleGoogleDriveUpload();
-                }
-            }
-
-            function loadState() {
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed.currency && CURRENCY_CONFIG[parsed.currency]) state.currency = parsed.currency;
-                        if (parsed.activeYear) state.activeYear = String(parsed.activeYear);
-                        if (parsed.activeMonth) state.activeMonth = String(parsed.activeMonth);
-                        if (Array.isArray(parsed.years) && parsed.years.length > 0) state.years = parsed.years.map(String);
-                        if (Array.isArray(parsed.defaultTemplateLines) && parsed.defaultTemplateLines.length > 0) {
-                            state.defaultTemplateLines = parsed.defaultTemplateLines;
-                        }
-                        if (parsed.periods && typeof parsed.periods === 'object') {
-                            state.periods = parsed.periods;
-                        }
-                        if (parsed.lastBackupAt) state.lastBackupAt = parsed.lastBackupAt;
-                        if (typeof parsed.updatedAt === 'number') state.updatedAt = parsed.updatedAt;
-                        ensureYearInList(state.activeYear);
-                        return;
-                    }
-
-                    // Migrate from earlier v2 single-month storage if present
-                    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-                    if (legacyRaw) {
-                        const legacy = JSON.parse(legacyRaw);
-                        if (legacy.currency && CURRENCY_CONFIG[legacy.currency]) state.currency = legacy.currency;
-                        if (Array.isArray(legacy.budgetLines) && legacy.budgetLines.length > 0) {
-                            state.defaultTemplateLines = cloneLines(legacy.budgetLines);
-                            state.periods['2027-01'] = {
-                                budgetLines: cloneLines(legacy.budgetLines),
-                                expenses: Array.isArray(legacy.expenses) ? legacy.expenses : []
-                            };
-                        }
-                    }
-                } catch (err) {
-                    console.error('Failed to load state from localStorage:', err);
-                }
-            }
-
-            function buildBackupPayload() {
-                return {
-                    app: 'House Hold Expenses',
-                    schemaVersion: 3,
-                    exportedAt: new Date().toISOString(),
-                    data: state
-                };
-            }
-
-            // =========================================================================
-            // GOOGLE SIGN-IN & GOOGLE DRIVE CLOUD SYNC (ZERO-BACKEND REST API v3)
-            // =========================================================================
-            function setCloudSyncStatus(status, customLabel) {
-                if (!el.cloudSyncText || !el.cloudSyncDot) return;
-                if (status === 'syncing') {
-                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
-                    el.cloudSyncText.className = 'text-[10px] font-semibold text-amber-700 flex items-center gap-1';
-                    el.cloudSyncText.textContent = customLabel || 'Syncing...';
-                    el.iconSyncNow?.classList.add('animate-spin');
-                } else if (status === 'error') {
-                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
-                    el.cloudSyncText.className = 'text-[10px] font-semibold text-rose-700 flex items-center gap-1';
-                    el.cloudSyncText.textContent = customLabel || 'Sync paused';
-                    el.iconSyncNow?.classList.remove('animate-spin');
-                } else {
-                    el.cloudSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-                    el.cloudSyncText.className = 'text-[10px] font-semibold text-emerald-700 flex items-center gap-1';
-                    el.cloudSyncText.textContent = customLabel || 'Synced to Drive';
-                    el.iconSyncNow?.classList.remove('animate-spin');
-                }
-            }
-
-            function updateGoogleAuthUI() {
-                const hasClientId = Boolean(googleAuth.clientId && googleAuth.clientId.trim());
-                if (el.googleClientIdInput) {
-                    el.googleClientIdInput.value = googleAuth.clientId || '';
-                }
-                if (el.clientIdStatusBadge) {
-                    if (hasClientId) {
-                        el.clientIdStatusBadge.textContent = 'Client ID Ready';
-                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-800';
-                    } else {
-                        el.clientIdStatusBadge.textContent = 'Client ID Needed';
-                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-800';
-                    }
-                }
-
-                if (googleAuth.accessToken && googleAuth.user) {
-                    el.btnGoogleSignin.classList.add('hidden');
-                    el.googleUserChip.classList.remove('hidden');
-                    el.googleUserChip.classList.add('flex');
-                    el.googleUserName.textContent = googleAuth.user.name || googleAuth.user.email || 'Google User';
-
-                    if (googleAuth.user.picture) {
-                        el.googleUserAvatar.src = googleAuth.user.picture;
-                        el.googleUserAvatar.classList.remove('hidden');
-                        el.googleUserInitial.classList.add('hidden');
-                    } else {
-                        el.googleUserAvatar.classList.add('hidden');
-                        el.googleUserInitial.classList.remove('hidden');
-                        el.googleUserInitial.textContent = (googleAuth.user.name || 'G').charAt(0).toUpperCase();
-                    }
-                } else {
-                    el.btnGoogleSignin.classList.remove('hidden');
-                    el.googleUserChip.classList.add('hidden');
-                    el.googleUserChip.classList.remove('flex');
-                }
-            }
-
-            function initGoogleTokenClient() {
-                const cid = (googleAuth.clientId || '').trim();
-                if (!cid || !window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-                    return false;
-                }
-                googleAuth.tokenClient = window.google.accounts.oauth2.initTokenClient({
-                    client_id: cid,
-                    scope: DRIVE_SCOPE,
-                    callback: async (tokenResponse) => {
-                        if (tokenResponse && tokenResponse.access_token) {
-                            googleAuth.accessToken = tokenResponse.access_token;
-                            await handleGoogleSignInSuccess();
-                        }
-                    }
+                // Sort chronologically (oldest to newest) to calculate accurate running balances
+                const chronological = (period.expenses || []).slice().sort((a, b) => {
+                    if (a.date !== b.date) return a.date.localeCompare(b.date);
+                    return (a.createdAt || 0) - (b.createdAt || 0);
                 });
-                return true;
-            }
 
-            async function handleGoogleSignInSuccess() {
-                setCloudSyncStatus('syncing', 'Connecting...');
-                try {
-                    const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                        headers: { Authorization: `Bearer ${googleAuth.accessToken}` }
-                    });
-                    if (profileRes.ok) {
-                        googleAuth.user = await profileRes.json();
-                    } else {
-                        googleAuth.user = { name: 'Google Drive' };
-                    }
-                    updateGoogleAuthUI();
-                    showToast(`Signed in as ${googleAuth.user.email || googleAuth.user.name}`);
-                    await syncWithGoogleDriveOnLogin();
-                } catch (err) {
-                    console.error('Google profile fetch error:', err);
-                    setCloudSyncStatus('error', 'Auth error');
-                }
-            }
+                const runningLineSpent = {};
+                let runningMonthlySpent = 0;
 
-            async function findDriveCloudFile() {
-                const q = encodeURIComponent(`name = '${DRIVE_CLOUD_FILENAME}' and trashed = false`);
-                const res = await fetch(
-                    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`,
-                    { headers: { Authorization: `Bearer ${googleAuth.accessToken}` } }
-                );
-                if (!res.ok) throw new Error('Drive search failed');
-                const data = await res.json();
-                return data.files && data.files.length > 0 ? data.files[0] : null;
-            }
+                const enriched = chronological.map(exp => {
+                    const amt = Number(exp.amount) || 0;
+                    runningMonthlySpent += amt;
+                    runningLineSpent[exp.budgetLineId] = (runningLineSpent[exp.budgetLineId] || 0) + amt;
 
-            async function downloadDriveCloudFile(fileId) {
-                const res = await fetch(
-                    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
-                    { headers: { Authorization: `Bearer ${googleAuth.accessToken}` } }
-                );
-                if (!res.ok) throw new Error('Drive download failed');
-                return await res.json();
-            }
+                    const lineObj = lineMap[exp.budgetLineId];
+                    const lineLimit = lineObj ? lineObj.limit : 0;
+                    const lineLeftAfter = lineLimit - runningLineSpent[exp.budgetLineId];
+                    const monthlyLeftAfter = totalPlanned - runningMonthlySpent;
 
-            async function uploadToGoogleDrive() {
-                if (!googleAuth.accessToken) return;
-                setCloudSyncStatus('syncing', 'Saving to Drive...');
-                try {
-                    if (!googleAuth.driveFileId) {
-                        const existing = await findDriveCloudFile();
-                        if (existing) googleAuth.driveFileId = existing.id;
-                    }
-
-                    const payloadStr = JSON.stringify(buildBackupPayload(), null, 2);
-                    const metadata = {
-                        name: DRIVE_CLOUD_FILENAME,
-                        mimeType: 'application/json'
+                    return {
+                        ...exp,
+                        amount: amt,
+                        lineObj,
+                        lineLeftAfter,
+                        monthlyLeftAfter
                     };
+                });
 
-                    const boundary = '-------household_expenses_boundary_' + Date.now();
-                    const multipartBody =
-                        `--${boundary}\r\n` +
-                        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
-                        `${JSON.stringify(metadata)}\r\n` +
-                        `--${boundary}\r\n` +
-                        `Content-Type: application/json\r\n\r\n` +
-                        `${payloadStr}\r\n` +
-                        `--${boundary}--`;
+                const searchQuery = (el.searchExpenses.value || '').trim().toLowerCase();
+                const filterLineId = el.filterBudgetLine.value;
 
-                    const url = googleAuth.driveFileId
-                        ? `https://www.googleapis.com/upload/drive/v3/files/${googleAuth.driveFileId}?uploadType=multipart`
-                        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-
-                    const method = googleAuth.driveFileId ? 'PATCH' : 'POST';
-
-                    const res = await fetch(url, {
-                        method,
-                        headers: {
-                            Authorization: `Bearer ${googleAuth.accessToken}`,
-                            'Content-Type': `multipart/related; boundary=${boundary}`
-                        },
-                        body: multipartBody
-                    });
-
-                    if (res.status === 401) {
-                        googleAuth.accessToken = null;
-                        updateGoogleAuthUI();
-                        showToast('Google session expired — please sign in again to sync.');
-                        return;
+                const filtered = enriched.filter(item => {
+                    if (filterLineId && filterLineId !== 'ALL' && item.budgetLineId !== filterLineId) {
+                        return false;
                     }
-                    if (!res.ok) throw new Error('Drive upload failed');
-
-                    const savedFile = await res.json();
-                    if (savedFile && savedFile.id) {
-                        googleAuth.driveFileId = savedFile.id;
+                    if (searchQuery) {
+                        const haystack = `${item.description} ${item.notes || ''} ${item.lineObj ? item.lineObj.name : ''}`.toLowerCase();
+                        if (!haystack.includes(searchQuery)) return false;
                     }
-                    setCloudSyncStatus('synced', 'Synced to Drive');
-                } catch (err) {
-                    console.error('Google Drive upload error:', err);
-                    setCloudSyncStatus('error', 'Retry sync');
-                }
-            }
+                    return true;
+                });
 
-            function scheduleGoogleDriveUpload() {
-                clearTimeout(googleAuth.syncTimer);
-                setCloudSyncStatus('syncing', 'Pending sync...');
-                googleAuth.syncTimer = setTimeout(() => {
-                    uploadToGoogleDrive();
-                }, 1400);
-            }
+                el.itemsCountPill.textContent = String(filtered.length);
 
-            function applyImportedStateData(imported) {
-                state.currency = imported.currency || 'PHP';
-                state.activeYear = String(imported.activeYear || '2027');
-                state.activeMonth = String(imported.activeMonth || '01');
-                state.years = Array.isArray(imported.years) ? imported.years.map(String) : ['2027'];
-                state.defaultTemplateLines = Array.isArray(imported.defaultTemplateLines)
-                    ? imported.defaultTemplateLines
-                    : getDefaultBudgetLines();
-                state.periods = imported.periods || {};
-                state.updatedAt = typeof imported.updatedAt === 'number' ? imported.updatedAt : Date.now();
-                ensureYearInList(state.activeYear);
-            }
-
-            async function syncWithGoogleDriveOnLogin() {
-                if (!googleAuth.accessToken) return;
-                setCloudSyncStatus('syncing', 'Checking Drive...');
-                try {
-                    const existingFile = await findDriveCloudFile();
-                    if (!existingFile) {
-                        await uploadToGoogleDrive();
-                        showToast('Created your private backup in Google Drive!');
-                        return;
-                    }
-
-                    googleAuth.driveFileId = existingFile.id;
-                    const cloudPayload = await downloadDriveCloudFile(existingFile.id);
-                    const cloudData = cloudPayload && cloudPayload.data ? cloudPayload.data : cloudPayload;
-
-                    if (!cloudData || typeof cloudData.periods !== 'object') {
-                        await uploadToGoogleDrive();
-                        return;
-                    }
-
-                    const cloudUpdated = Number(cloudData.updatedAt) || 0;
-                    const localUpdated = Number(state.updatedAt) || 0;
-                    const localHasExpenses = Object.values(state.periods).some((p) => (p.expenses || []).length > 0);
-
-                    if (!localHasExpenses || cloudUpdated > localUpdated) {
-                        applyImportedStateData(cloudData);
-                        saveState({ skipCloudSync: true, preserveTimestamp: true });
-                        renderAll();
-                        setCloudSyncStatus('synced', 'Loaded from Drive');
-                        showToast('Loaded your latest budget & expenses from Google Drive!');
-                    } else if (localUpdated > cloudUpdated) {
-                        openConfirmModal(
-                            'Sync Conflict: Local vs. Google Drive',
-                            'Your local browser has newer edits than your Google Drive file. Would you like to upload your local data to Drive, or replace it with your Google Drive copy?',
-                            'Upload Local to Drive',
-                            async () => {
-                                await uploadToGoogleDrive();
-                                showToast('Uploaded local changes to Google Drive!');
-                            }
-                        );
-                        setCloudSyncStatus('synced', 'Connected');
-                    } else {
-                        setCloudSyncStatus('synced', 'Synced to Drive');
-                    }
-                } catch (err) {
-                    console.error('Drive login sync error:', err);
-                    setCloudSyncStatus('error', 'Sync error');
-                }
-            }
-
-            // =========================================================================
-            // PROGRESSIVE WEB APP (PWA) MANIFEST & INSTALL SUPPORT
-            // =========================================================================
-            function setupPWAManifestAndIcons() {
-                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><g fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M368 184V144a32 32 0 0 0-32-32H144a32 32 0 0 0-32 32v224a32 32 0 0 0 32 32h192a32 32 0 0 0 32-32v-40"/><path d="M400 224H304a32 32 0 0 0 0 64h96v-64Z"/></g></svg>`;
-                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-                const appleLink = document.getElementById('apple-touch-icon-link');
-                if (appleLink) appleLink.href = iconUrl;
-
-                const manifest = {
-                    name: 'House Hold Expenses — Smart Budget Ledger',
-                    short_name: 'Expenses',
-                    description: 'Monthly & yearly household expense and budget guardrail tracker with Google Drive sync.',
-                    start_url: window.location.href,
-                    display: 'standalone',
-                    background_color: '#f8fafc',
-                    theme_color: '#4f46e5',
-                    icons: [
-                        {
-                            src: iconUrl,
-                            sizes: '512x512',
-                            type: 'image/svg+xml',
-                            purpose: 'any maskable'
-                        }
-                    ]
-                };
-
-                try {
-                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                    const manifestUrl = URL.createObjectURL(blob);
-                    const manifestLink = document.getElementById('pwa-manifest-link');
-                    if (manifestLink) manifestLink.href = manifestUrl;
-                } catch (err) {
-                    console.warn('Manifest blob creation skipped:', err);
-                }
-            }
-
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-            });
-
-            window.addEventListener('appinstalled', () => {
-                deferredInstallPrompt = null;
-                showToast('House Hold Expenses installed on your device!');
-            });
-
-            function handleInstallAppClick() {
-                if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    deferredInstallPrompt.userChoice.then(() => {
-                        deferredInstallPrompt = null;
-                    });
+                if (filtered.length === 0) {
+                    el.expenseTableBody.innerHTML = '';
+                    el.emptyState.classList.remove('hidden');
+                    el.tableFooter.classList.add('hidden');
+                    const monthMeta = getMonthMeta(state.activeMonth);
+                    el.emptyStateTitle.textContent = enriched.length === 0
+                        ? `No expenses deducted for ${monthMeta.full} ${state.activeYear} yet`
+                        : 'No matching expenses found';
                     return;
                 }
 
-                const ua = navigator.userAgent || '';
-                const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+                el.emptyState.classList.add('hidden');
+                el.tableFooter.classList.remove('hidden');
 
-                if (isIOS) {
-                    el.installInstructionsBody.innerHTML = `
-                        <p class="font-bold text-slate-900">Install on iPhone or iPad (Safari):</p>
-                        <ol class="list-decimal ml-4 space-y-1.5">
-                            <li>Tap the <strong>Share</strong> icon (<span class="inline-block px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono">⍐</span>) at the bottom of Safari.</li>
-                            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-                            <li>Tap <strong>Add</strong> in the top-right corner to launch it like a native app.</li>
-                        </ol>
-                    `;
-                } else {
-                    el.installInstructionsBody.innerHTML = `
-                        <p class="font-bold text-slate-900">Install on Android, Windows, or Mac:</p>
-                        <ol class="list-decimal ml-4 space-y-1.5">
-                            <li>Open this web app link in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.</li>
-                            <li>Click the <strong>Install icon</strong> (<span class="inline-block px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono">⊕</span>) in the browser address bar, or open the browser menu (&vellip;) and choose <strong>Install House Hold Expenses / Add to Home Screen</strong>.</li>
-                        </ol>
-                    `;
-                }
+                el.expenseTableBody.innerHTML = filtered.map(item => {
+                    const lineBadge = item.lineObj
+                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${item.lineObj.style.badgeBg} ${item.lineObj.style.badgeText} ${item.lineObj.style.badgeBorder}">
+                               <i data-lucide="${item.lineObj.style.icon}" class="w-3 h-3"></i>
+                               ${escapeHTML(item.lineObj.name)}
+                           </span>`
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">Unassigned</span>`;
 
-                el.installModal.classList.remove('hidden');
-                el.installModal.classList.add('flex');
-                lucide.createIcons();
-            }
-
-            // --- Period Bar & Annual Calculations ---
-            function computeYearStats(year) {
-                let totalPlanned = 0;
-                let totalSpent = 0;
-                let totalTx = 0;
-
-                const months = MONTH_NAMES.map((m) => {
-                    const key = `${year}-${m.num}`;
-                    const p = state.periods[key];
-                    const hasCustomPeriod = Boolean(p);
-                    const lines = p ? p.budgetLines : state.defaultTemplateLines;
-                    const exps = p ? p.expenses : [];
-
-                    const planned = lines.reduce((sum, l) => sum + (Number(l.limit) || 0), 0);
-                    const spent = exps.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-
-                    totalPlanned += planned;
-                    totalSpent += spent;
-                    totalTx += exps.length;
-
-                    return {
-                        ...m,
-                        key,
-                        hasCustomPeriod,
-                        planned,
-                        spent,
-                        remaining: planned - spent,
-                        txCount: exps.length
-                    };
-                });
-
-                return {
-                    year,
-                    totalPlanned,
-                    totalSpent,
-                    totalRemaining: totalPlanned - totalSpent,
-                    totalTx,
-                    months
-                };
-            }
-
-            function renderPeriodNavigator(yearStats) {
-                // Year select options
-                el.periodYearSelect.innerHTML = state.years
-                    .map((y) => `<option value="${y}">${y}</option>`)
-                    .join('');
-                el.periodYearSelect.value = state.activeYear;
-                el.periodMonthSelect.value = state.activeMonth;
-
-                // Annual summary pill
-                el.ytdLabel.textContent = `${state.activeYear} Annual Total:`;
-                el.ytdSpentVsBudget.textContent = `${formatMoney(yearStats.totalSpent)} / ${formatMoney(yearStats.totalPlanned)}`;
-
-                // Toggle template buttons vs annual view
-                if (state.activeMonth === 'ALL') {
-                    el.monthlyTemplateActions.classList.add('hidden');
-                } else {
-                    el.monthlyTemplateActions.classList.remove('hidden');
-                }
-
-                // Render 12-Month + Year Strip
-                const monthPillsHtml = yearStats.months.map((m) => {
-                    const isActive = state.activeMonth === m.num;
-                    const hasActivity = m.txCount > 0;
-                    const isOver = m.remaining < 0;
-
-                    let dotHtml = '';
-                    if (hasActivity) {
-                        dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${isOver ? 'bg-rose-500' : 'bg-emerald-500'}"></span>`;
-                    }
+                    const lineLeftClass = item.lineLeftAfter < 0 ? 'text-rose-600 font-bold' : 'text-slate-700 font-semibold';
+                    const monthlyLeftClass = item.monthlyLeftAfter < 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
 
                     return `
-                        <button 
-                            type="button" 
-                            data-pick-month="${m.num}" 
-                            class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 border ${
-                                isActive
-                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                                    : 'bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200/70'
-                            }"
-                        >
-                            <span>${m.short}</span>
-                            ${dotHtml}
-                        </button>
-                    `;
-                }).join('');
-
-                const isYearActive = state.activeMonth === 'ALL';
-                const yearPillHtml = `
-                    <button 
-                        type="button" 
-                        data-pick-month="ALL" 
-                        class="col-span-6 sm:col-span-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 border ${
-                            isYearActive
-                                ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                                : 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 border-indigo-200/80'
-                        }"
-                    >
-                        <span>Year</span>
-                    </button>
-                `;
-
-                el.monthPillsStrip.innerHTML = monthPillsHtml + yearPillHtml;
-            }
-
-            function renderAnnualOverview(yearStats) {
-                el.annualHeading.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                    </span>
-                    ${state.activeYear} Annual Budget &amp; Expense Summary
-                `;
-
-                el.annualMetricPlanned.textContent = formatMoney(yearStats.totalPlanned);
-                el.annualMetricSpent.textContent = formatMoney(yearStats.totalSpent);
-                el.annualMetricRemaining.textContent = formatMoney(yearStats.totalRemaining);
-                el.annualMetricRemaining.className = `text-xl sm:text-2xl font-extrabold tabular-nums ${
-                    yearStats.totalRemaining < 0 ? 'text-rose-700' : 'text-emerald-700'
-                }`;
-                el.annualMetricTxCount.textContent = `${yearStats.totalTx} ${yearStats.totalTx === 1 ? 'item' : 'items'}`;
-
-                el.annualMonthsTbody.innerHTML = yearStats.months.map((m) => {
-                    const pct = m.planned > 0 ? Math.round((m.spent / m.planned) * 100) : (m.spent > 0 ? 100 : 0);
-                    const clampedPct = Math.min(Math.max(pct, 0), 100);
-                    const barColor = m.remaining < 0 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
-
-                    return `
-                        <tr class="hover:bg-slate-50/90 transition-colors">
-                            <td class="py-3 pl-4 pr-3 font-semibold text-slate-900">
-                                <div class="flex items-center gap-2">
-                                    <span>${m.full} ${state.activeYear}</span>
-                                    ${m.txCount > 0 ? `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-50 text-indigo-700">${m.txCount} tx</span>` : ''}
+                        <tr class="hover:bg-slate-50/80 transition-colors group">
+                            <td class="py-3.5 pl-5 pr-3">
+                                <div class="font-semibold text-slate-900">${escapeHTML(item.description)}</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+                                    <span>${formatDate(item.date)}</span>
+                                    ${item.notes ? `<span>•</span><span class="text-slate-500 italic">${escapeHTML(item.notes)}</span>` : ''}
                                 </div>
                             </td>
-                            <td class="py-3 px-3 text-right tabular-nums text-slate-700 font-medium">${formatMoney(m.planned)}</td>
-                            <td class="py-3 px-3 text-right tabular-nums font-semibold text-slate-900">${formatMoney(m.spent)}</td>
-                            <td class="py-3 px-3 text-right tabular-nums font-bold ${m.remaining < 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatMoney(m.remaining)}</td>
-                            <td class="py-3 px-3 w-40">
-                                <div class="flex items-center gap-2">
-                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                                        <div class="h-full ${barColor} rounded-full" style="width: ${clampedPct}%"></div>
-                                    </div>
-                                    <span class="text-xs font-semibold text-slate-500 tabular-nums w-9 text-right">${pct}%</span>
+                            <td class="py-3.5 px-3">${lineBadge}</td>
+                            <td class="py-3.5 px-3 text-right font-bold text-slate-900 tabular-nums">-${formatMoney(item.amount)}</td>
+                            <td class="py-3.5 px-3 text-right tabular-nums text-xs ${lineLeftClass}">${formatMoney(item.lineLeftAfter)}</td>
+                            <td class="py-3.5 px-3 text-right tabular-nums text-xs ${monthlyLeftClass}">${formatMoney(item.monthlyLeftAfter)}</td>
+                            <td class="py-3.5 pl-3 pr-5 text-right">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" data-edit-exp="${escapeHTML(item.id)}" title="Edit expense" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" data-delete-exp="${escapeHTML(item.id)}" title="Delete expense" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
                                 </div>
-                            </td>
-                            <td class="py-3 pl-3 pr-4 text-right">
-                                <button type="button" data-open-month="${m.num}" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
-                                    Open Month
-                                </button>
                             </td>
                         </tr>
                     `;
                 }).join('');
+
+                const filteredTotal = filtered.reduce((sum, i) => sum + i.amount, 0);
+                const finalMonthlyRemaining = totalPlanned - runningMonthlySpent;
+                el.footerTotalDeducted.textContent = formatMoney(filteredTotal);
+                el.footerFinalBalance.textContent = formatMoney(finalMonthlyRemaining);
+                el.footerFinalBalance.className = finalMonthlyRemaining < 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold';
             }
 
-            // --- Core Rendering Logic ---
             function renderAll() {
-                const symbol = (CURRENCY_CONFIG[state.currency] || CURRENCY_CONFIG.PHP).symbol;
-                el.currencySelect.value = state.currency;
-                el.budgetLineCurrencySymbol.textContent = symbol;
-                el.expenseCurrencySymbol.textContent = symbol;
+                const cfg = CURRENCY_CONFIG[state.currency] || CURRENCY_CONFIG.PHP;
+                el.budgetLineCurrencySymbol.textContent = cfg.symbol;
+                el.expenseCurrencySymbol.textContent = cfg.symbol;
 
-                // Update backup modal timestamp if available
-                if (state.lastBackupAt) {
-                    el.lastBackupLabel.textContent = `Last manual backup: ${new Date(state.lastBackupAt).toLocaleString()}`;
-                }
+                renderPeriodControls();
 
-                const yearStats = computeYearStats(state.activeYear);
-                renderPeriodNavigator(yearStats);
-
-                // Check if user selected Full Year Overview vs a specific month
                 if (state.activeMonth === 'ALL') {
                     el.annualOverviewSection.classList.remove('hidden');
                     el.monthlyWorkspaceContainer.classList.add('hidden');
-                    renderAnnualOverview(yearStats);
+                    renderAnnualOverview();
                     lucide.createIcons();
                     return;
                 }
@@ -1804,386 +1836,65 @@
                 el.monthlyWorkspaceContainer.classList.remove('hidden');
 
                 const monthMeta = getMonthMeta(state.activeMonth);
-                const period = getActivePeriodData();
-                const periodLabel = `${monthMeta.full} ${state.activeYear}`;
+                const { period, lineStats, totalPlanned, totalSpent, totalRemaining } = computePeriodMetrics(state.activeYear, state.activeMonth);
 
-                el.masterPlanHeading.textContent = `${periodLabel} — Master Budget Plan`;
-                el.ledgerHeading.innerHTML = `
-                    ${periodLabel} — Transactions Ledger
-                    <span id="items-count-pill" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">${period.expenses.length}</span>
-                `;
-                el.emptyStateTitle.textContent = `No expenses deducted for ${periodLabel} yet`;
+                el.masterPlanHeading.textContent = `${monthMeta.full} ${state.activeYear} — Master Budget Plan`;
+                el.allocationStatusNote.textContent = `Automatically totaled from ${lineStats.length} active budget ${lineStats.length === 1 ? 'line item' : 'line items'}`;
 
-                const totalAllotted = period.budgetLines.reduce((acc, item) => acc + (Number(item.limit) || 0), 0);
-                const lineCount = period.budgetLines.length;
-                el.allocationStatusNote.textContent = `Automatically totaled from ${lineCount} active budget line ${lineCount === 1 ? 'item' : 'items'} for ${periodLabel}`;
+                el.metricTotalBudget.textContent = formatMoney(totalPlanned);
+                el.metricTotalExpenses.textContent = formatMoney(totalSpent);
+                el.metricRemainingBudget.textContent = formatMoney(totalRemaining);
 
-                // Sort expenses chronologically to compute running balances
-                const chronologicalExpenses = [...period.expenses].sort((a, b) => {
-                    if (a.date !== b.date) return a.date.localeCompare(b.date);
-                    return (a.createdAt || 0) - (b.createdAt || 0);
-                });
+                const onTrackCount = lineStats.filter(l => l.status === 'ontrack').length;
+                const nearCount = lineStats.filter(l => l.status === 'near').length;
+                const exceededCount = lineStats.filter(l => l.status === 'exceeded').length;
+                el.metricGuardrailSummary.textContent = `${onTrackCount} On Track • ${nearCount} Near Limit • ${exceededCount} Exceeded`;
 
-                const lineMap = new Map();
-                period.budgetLines.forEach((bl, idx) => {
-                    lineMap.set(bl.id, {
-                        ...bl,
-                        style: getStyleForLine(bl, idx),
-                        spent: 0,
-                        runningRemaining: bl.limit
-                    });
-                });
+                const pctSpent = totalPlanned > 0 ? (totalSpent / totalPlanned) * 100 : (totalSpent > 0 ? 100 : 0);
+                const clampedPct = Math.min(100, Math.max(0, pctSpent));
+                el.progressSpentText.textContent = `${Math.round(pctSpent)}% spent`;
+                el.progressLeftText.textContent = totalRemaining < 0
+                    ? `${Math.round(pctSpent - 100)}% over budget`
+                    : `${Math.max(0, Math.round(100 - pctSpent))}% remaining`;
+                el.budgetProgressBar.style.width = `${clampedPct}%`;
 
-                let overallRunning = totalAllotted;
-                let totalExpenses = 0;
-
-                const ledgerItems = chronologicalExpenses.map((exp) => {
-                    totalExpenses += exp.amount;
-                    overallRunning -= exp.amount;
-
-                    const lineObj = lineMap.get(exp.budgetLineId);
-                    let lineRemainingAfter = null;
-                    if (lineObj) {
-                        lineObj.spent += exp.amount;
-                        lineObj.runningRemaining -= exp.amount;
-                        lineRemainingAfter = lineObj.runningRemaining;
-                    }
-
-                    return {
-                        ...exp,
-                        lineName: lineObj ? lineObj.name : 'General / Unassigned',
-                        lineStyle: lineObj ? lineObj.style : PALETTE_STYLES[6],
-                        lineRemainingAfter,
-                        overallRemainingAfter: overallRunning
-                    };
-                });
-
-                const remainingBudget = totalAllotted - totalExpenses;
-
-                // 1. Update Summary Metrics
-                el.metricTotalBudget.textContent = formatMoney(totalAllotted);
-                el.metricTotalExpenses.textContent = formatMoney(totalExpenses);
-                el.metricRemainingBudget.textContent = formatMoney(remainingBudget);
-
-                // Status Coloring for Overall Remaining Card
-                el.remainingCard.className = 'p-4 rounded-xl border transition-colors duration-300';
-                el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full';
-
-                const pctRemaining = totalAllotted > 0 ? (remainingBudget / totalAllotted) * 100 : (remainingBudget < 0 ? -1 : 100);
-
-                if (remainingBudget < 0) {
-                    el.remainingCard.classList.add('bg-rose-50/80', 'border-rose-200');
+                if (totalRemaining < 0) {
+                    el.remainingCard.className = 'p-4 rounded-xl bg-rose-50/80 border border-rose-200 transition-colors duration-300';
                     el.remainingLabel.className = 'text-xs font-semibold text-rose-800';
-                    el.remainingBadge.classList.add('bg-rose-100', 'text-rose-700');
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
                     el.remainingBadge.textContent = 'Overspent';
                     el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-rose-700 tabular-nums truncate';
-                } else if (totalAllotted > 0 && pctRemaining <= 20) {
-                    el.remainingCard.classList.add('bg-amber-50/80', 'border-amber-200');
+                    el.budgetProgressBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-500 ease-out';
+                } else if (totalPlanned > 0 && pctSpent >= 80) {
+                    el.remainingCard.className = 'p-4 rounded-xl bg-amber-50/80 border border-amber-200 transition-colors duration-300';
                     el.remainingLabel.className = 'text-xs font-semibold text-amber-800';
-                    el.remainingBadge.classList.add('bg-amber-100', 'text-amber-800');
-                    el.remainingBadge.textContent = 'Low Budget';
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                    el.remainingBadge.textContent = 'Low Buffer';
                     el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-amber-700 tabular-nums truncate';
+                    el.budgetProgressBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-500 ease-out';
                 } else {
-                    el.remainingCard.classList.add('bg-emerald-50/70', 'border-emerald-200/70');
+                    el.remainingCard.className = 'p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70 transition-colors duration-300';
                     el.remainingLabel.className = 'text-xs font-semibold text-emerald-800';
-                    el.remainingBadge.classList.add('bg-emerald-100', 'text-emerald-700');
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
                     el.remainingBadge.textContent = 'On Track';
                     el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums truncate';
+                    el.budgetProgressBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out';
                 }
 
-                // Guardrail Health Metric
-                const lineStats = Array.from(lineMap.values());
-                const exceededCount = lineStats.filter((l) => l.limit - l.spent < 0).length;
-                const warningCount = lineStats.filter((l) => {
-                    const rem = l.limit - l.spent;
-                    return rem >= 0 && l.limit > 0 && (l.spent / l.limit) >= 0.8;
-                }).length;
-                const onTrackCount = lineStats.length - exceededCount - warningCount;
-
-                el.metricGuardrailSummary.innerHTML = `
-                    <span class="text-emerald-600">${onTrackCount} On Track</span>
-                    <span class="text-slate-300 mx-1">•</span>
-                    <span class="${warningCount > 0 ? 'text-amber-600' : 'text-slate-500'}">${warningCount} Near Limit</span>
-                    <span class="text-slate-300 mx-1">•</span>
-                    <span class="${exceededCount > 0 ? 'text-rose-600' : 'text-slate-500'}">${exceededCount} Exceeded</span>
-                `;
-
-                // 2. Update Overall Progress Bar
-                let spentPct = 0;
-                if (totalAllotted > 0) {
-                    spentPct = (totalExpenses / totalAllotted) * 100;
-                } else if (totalExpenses > 0) {
-                    spentPct = 100;
-                }
-
-                const clampedWidth = Math.min(Math.max(spentPct, 0), 100);
-                const roundedSpent = Math.round(spentPct);
-                const roundedLeft = Math.max(0, 100 - roundedSpent);
-
-                el.budgetProgressBar.style.width = `${clampedWidth}%`;
-                el.progressSpentText.textContent = `${roundedSpent}% spent`;
-                el.progressLeftText.textContent = remainingBudget < 0
-                    ? `${formatMoney(Math.abs(remainingBudget))} over monthly budget`
-                    : `${roundedLeft}% remaining`;
-
-                el.budgetProgressBar.className = 'h-full rounded-full transition-all duration-500 ease-out';
-                if (remainingBudget < 0) {
-                    el.budgetProgressBar.classList.add('bg-rose-500');
-                } else if (spentPct >= 80) {
-                    el.budgetProgressBar.classList.add('bg-amber-500');
-                } else {
-                    el.budgetProgressBar.classList.add('bg-emerald-500');
-                }
-
-                // 3. Render Budget Line Item Cards
                 renderBudgetLinesGrid(lineStats);
-
-                // 4. Sync Dropdowns
-                syncBudgetLineSelects(lineStats);
-
-                // 5. Render Expense Ledger Table
-                renderExpenseTable(ledgerItems, totalExpenses, remainingBudget);
-
-                // 6. Update Live Impact Preview
+                renderExpenseSelects(lineStats);
                 updateLiveImpactPreview();
-
+                renderExpensesLedger(period, lineStats, totalPlanned);
                 lucide.createIcons();
             }
 
-            function renderBudgetLinesGrid(lineStats) {
-                if (lineStats.length === 0) {
-                    el.budgetLinesGrid.innerHTML = `
-                        <div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                            No budget line items defined for this month. Add one above or click "Copy Prev Month" to import caps.
-                        </div>
-                    `;
-                    return;
-                }
-
-                el.budgetLinesGrid.innerHTML = lineStats.map((line) => {
-                    const remaining = line.limit - line.spent;
-                    const pctUsed = line.limit > 0 ? (line.spent / line.limit) * 100 : (line.spent > 0 ? 100 : 0);
-                    const clampedPct = Math.min(Math.max(pctUsed, 0), 100);
-
-                    let statusBadge = '';
-                    let barColor = 'bg-emerald-500';
-                    let cardBorder = 'border-slate-200/80 hover:border-slate-300';
-                    let remTextClass = 'text-emerald-700';
-
-                    if (remaining < 0) {
-                        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-700"><i data-lucide="alert-octagon" class="w-3 h-3"></i> Exceeded</span>`;
-                        barColor = 'bg-rose-500';
-                        cardBorder = 'border-rose-300 bg-rose-50/20';
-                        remTextClass = 'text-rose-700';
-                    } else if (line.limit > 0 && pctUsed >= 80) {
-                        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800"><i data-lucide="alert-triangle" class="w-3 h-3"></i> Near Limit</span>`;
-                        barColor = 'bg-amber-500';
-                        cardBorder = 'border-amber-300 bg-amber-50/20';
-                        remTextClass = 'text-amber-700';
-                    } else {
-                        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700"><i data-lucide="check-circle-2" class="w-3 h-3"></i> On Track</span>`;
-                    }
-
-                    return `
-                        <div class="rounded-2xl border ${cardBorder} p-4 transition-all flex flex-col justify-between bg-white shadow-2xs">
-                            <div>
-                                <div class="flex items-start justify-between gap-2 mb-3">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <div class="w-8 h-8 rounded-xl ${line.style.iconBg} flex items-center justify-center shrink-0">
-                                            <i data-lucide="${line.style.icon}" class="w-4 h-4"></i>
-                                        </div>
-                                        <div class="min-w-0">
-                                            <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHTML(line.name)}">${escapeHTML(line.name)}</h3>
-                                            <p class="text-[11px] text-slate-500 tabular-nums">Cap: <strong class="text-slate-700">${formatMoney(line.limit)}</strong></p>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-0.5 shrink-0">
-                                        <button type="button" data-bl-action="edit" data-id="${line.id}" title="Edit budget cap" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
-                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                        <button type="button" data-bl-action="delete" data-id="${line.id}" title="Delete budget line" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
-                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2 py-2.5 px-3 rounded-xl bg-slate-50/90 border border-slate-100 mb-3 tabular-nums">
-                                    <div>
-                                        <span class="block text-[10px] font-medium uppercase text-slate-400">Spent</span>
-                                        <span class="text-xs font-bold text-slate-800">${formatMoney(line.spent)}</span>
-                                    </div>
-                                    <div class="text-right">
-                                        <span class="block text-[10px] font-medium uppercase text-slate-400">${remaining < 0 ? 'Over By' : 'Remaining'}</span>
-                                        <span class="text-xs font-extrabold ${remTextClass}">${formatMoney(Math.abs(remaining))}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    ${statusBadge}
-                                    <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${Math.round(pctUsed)}% used</span>
-                                </div>
-                                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                    <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${clampedPct}%"></div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            function syncBudgetLineSelects(lineStats) {
-                const currentFormSelection = el.expenseBudgetLine.value;
-                const currentFilterSelection = el.filterBudgetLine.value;
-
-                if (lineStats.length === 0) {
-                    el.expenseBudgetLine.innerHTML = `<option value="">-- Create a budget line first --</option>`;
-                } else {
-                    el.expenseBudgetLine.innerHTML = lineStats.map((line) => {
-                        const rem = line.limit - line.spent;
-                        return `<option value="${line.id}">${escapeHTML(line.name)} (${formatMoney(rem)} left)</option>`;
-                    }).join('');
-
-                    if (lineStats.some((l) => l.id === currentFormSelection)) {
-                        el.expenseBudgetLine.value = currentFormSelection;
-                    }
-                }
-
-                el.filterBudgetLine.innerHTML = `<option value="ALL">All Budget Lines</option>` +
-                    lineStats.map((line) => `<option value="${line.id}">${escapeHTML(line.name)}</option>`).join('');
-
-                if (currentFilterSelection === 'ALL' || lineStats.some((l) => l.id === currentFilterSelection)) {
-                    el.filterBudgetLine.value = currentFilterSelection;
-                } else {
-                    el.filterBudgetLine.value = 'ALL';
-                }
-            }
-
-            function renderExpenseTable(ledgerItems, totalExpenses, remainingBudget) {
-                const searchTerm = el.searchExpenses.value.trim().toLowerCase();
-                const lineFilter = el.filterBudgetLine.value;
-
-                const filteredItems = ledgerItems.filter((item) => {
-                    const matchesSearch = item.description.toLowerCase().includes(searchTerm) ||
-                        item.lineName.toLowerCase().includes(searchTerm) ||
-                        (item.notes || '').toLowerCase().includes(searchTerm);
-                    const matchesLine = lineFilter === 'ALL' || item.budgetLineId === lineFilter;
-                    return matchesSearch && matchesLine;
-                });
-
-                if (ledgerItems.length === 0) {
-                    el.expenseTableBody.innerHTML = '';
-                    el.emptyState.classList.remove('hidden');
-                    el.tableFooter.classList.add('hidden');
-                    return;
-                }
-
-                el.emptyState.classList.add('hidden');
-                el.tableFooter.classList.remove('hidden');
-
-                if (filteredItems.length === 0) {
-                    el.expenseTableBody.innerHTML = `
-                        <tr>
-                            <td colspan="6" class="py-10 text-center text-xs text-slate-500">
-                                No matching expenses found for your current filter.
-                            </td>
-                        </tr>
-                    `;
-                } else {
-                    el.expenseTableBody.innerHTML = filteredItems.map((item) => {
-                        const st = item.lineStyle;
-                        const isLineNeg = item.lineRemainingAfter !== null && item.lineRemainingAfter < 0;
-                        const isOverallNeg = item.overallRemainingAfter < 0;
-
-                        return `
-                            <tr class="hover:bg-slate-50/90 transition-colors group">
-                                <td class="py-3.5 pl-5 pr-3">
-                                    <div class="font-semibold text-slate-900">${escapeHTML(item.description)}</div>
-                                    <div class="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
-                                        <span>${formatReadableDate(item.date)}</span>
-                                        ${item.notes ? `<span class="text-slate-300">•</span><span class="text-slate-500 italic">${escapeHTML(item.notes)}</span>` : ''}
-                                    </div>
-                                </td>
-
-                                <td class="py-3.5 px-3 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${st.badgeBg} ${st.badgeText} ${st.badgeBorder}">
-                                        <i data-lucide="${st.icon}" class="w-3 h-3"></i>
-                                        ${escapeHTML(item.lineName)}
-                                    </span>
-                                </td>
-
-                                <td class="py-3.5 px-3 text-right whitespace-nowrap font-semibold text-rose-600 tabular-nums">
-                                    -${formatMoney(item.amount)}
-                                </td>
-
-                                <td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">
-                                    ${item.lineRemainingAfter !== null ? `
-                                        <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold ${isLineNeg ? 'bg-rose-50 text-rose-700' : 'bg-indigo-50/70 text-indigo-700'}">
-                                            ${formatMoney(item.lineRemainingAfter)}
-                                        </span>
-                                    ` : '<span class="text-xs text-slate-400">—</span>'}
-                                </td>
-
-                                <td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">
-                                    <span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${isOverallNeg ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-800'}">
-                                        ${formatMoney(item.overallRemainingAfter)}
-                                    </span>
-                                </td>
-
-                                <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center justify-end gap-1">
-                                        <button 
-                                            type="button" 
-                                            data-action="edit" 
-                                            data-id="${item.id}" 
-                                            title="Edit expense"
-                                            class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                                        >
-                                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                                        </button>
-                                        <button 
-                                            type="button" 
-                                            data-action="delete" 
-                                            data-id="${item.id}" 
-                                            title="Delete expense"
-                                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                                        >
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
-                }
-
-                el.footerTotalDeducted.textContent = formatMoney(totalExpenses);
-                el.footerFinalBalance.textContent = formatMoney(remainingBudget);
-                el.footerFinalBalance.className = remainingBudget < 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold';
-            }
-
-            // --- Budget Line & Expense Form Reset Helpers ---
+            // --- Form Reset & Edit Helpers ---
             function resetBudgetLineForm() {
                 el.editBudgetLineId.value = '';
                 el.budgetLineName.value = '';
                 el.budgetLineLimit.value = '';
                 el.btnSaveBudgetLine.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Add Line</span>`;
                 el.btnCancelBudgetLine.classList.add('hidden');
-                lucide.createIcons();
-            }
-
-            function startEditingBudgetLine(id) {
-                const period = getActivePeriodData();
-                const target = period.budgetLines.find((b) => b.id === id);
-                if (!target) return;
-
-                el.editBudgetLineId.value = target.id;
-                el.budgetLineName.value = target.name;
-                el.budgetLineLimit.value = target.limit;
-                el.btnSaveBudgetLine.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Update</span>`;
-                el.btnCancelBudgetLine.classList.remove('hidden');
-                el.budgetLineLimit.focus();
                 lucide.createIcons();
             }
 
@@ -2199,54 +1910,54 @@
                     </span>
                     Log Expense Deduction
                 `;
-                el.btnSubmitExpense.innerHTML = `
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    <span>Deduct Expense</span>
-                `;
-                el.btnSubmitExpense.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-                el.btnSubmitExpense.classList.add('bg-slate-900', 'hover:bg-slate-800');
+                el.btnSubmitExpense.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i><span>Deduct Expense</span>`;
                 el.btnCancelEdit.classList.add('hidden');
                 updateLiveImpactPreview();
                 lucide.createIcons();
             }
 
-            function startEditingExpense(id) {
-                const period = getActivePeriodData();
-                const target = period.expenses.find((item) => item.id === id);
-                if (!target) return;
+            // --- Modal Helpers ---
+            function openConfirmModal(title, message, confirmLabel, onConfirm, options = {}) {
+                el.modalTitle.textContent = title;
+                el.modalMessage.textContent = message;
+                el.modalConfirm.textContent = confirmLabel;
+                modalConfirmCallback = onConfirm;
 
-                el.editExpenseId.value = target.id;
-                if (period.budgetLines.some((b) => b.id === target.budgetLineId)) {
-                    el.expenseBudgetLine.value = target.budgetLineId;
+                if (options.showYearInput) {
+                    el.modalInputWrapper.classList.remove('hidden');
+                    el.modalYearInput.value = '';
+                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0';
+                    el.modalIconBox.innerHTML = `<i data-lucide="calendar-plus" class="w-5 h-5"></i>`;
+                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors';
+                } else {
+                    el.modalInputWrapper.classList.add('hidden');
+                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0';
+                    el.modalIconBox.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5"></i>`;
+                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors';
                 }
-                el.expenseDesc.value = target.description;
-                el.expenseNotes.value = target.notes || '';
-                el.expenseAmount.value = target.amount;
-                el.expenseDate.value = target.date;
 
-                el.formHeading.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                    </span>
-                    Edit Expense Deduction
-                `;
-                el.btnSubmitExpense.innerHTML = `
-                    <i data-lucide="check" class="w-4 h-4"></i>
-                    <span>Save Changes</span>
-                `;
-                el.btnSubmitExpense.classList.remove('bg-slate-900', 'hover:bg-slate-800');
-                el.btnSubmitExpense.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
-                el.btnCancelEdit.classList.remove('hidden');
-
-                updateLiveImpactPreview();
-                el.expenseDesc.focus();
+                el.confirmModal.classList.remove('hidden');
+                el.confirmModal.classList.add('flex');
                 lucide.createIcons();
+                if (options.showYearInput) {
+                    setTimeout(() => el.modalYearInput.focus(), 50);
+                }
             }
 
-            function switchPeriod(newYear, newMonth) {
-                state.activeYear = String(newYear);
-                state.activeMonth = String(newMonth);
-                ensureYearInList(state.activeYear);
+            function closeConfirmModal() {
+                el.confirmModal.classList.add('hidden');
+                el.confirmModal.classList.remove('flex');
+                modalConfirmCallback = null;
+            }
+
+            // --- Period Navigation ---
+            function switchPeriod(year, month) {
+                state.activeYear = String(year);
+                state.activeMonth = String(month);
+                if (!state.years.includes(state.activeYear)) {
+                    state.years.push(state.activeYear);
+                    state.years.sort();
+                }
                 if (state.activeMonth !== 'ALL') {
                     ensurePeriodExists(state.activeYear, state.activeMonth);
                     resetBudgetLineForm();
@@ -2256,7 +1967,13 @@
                 renderAll();
             }
 
-            // --- Event Listeners: Period & Template Controls ---
+            // --- Event Listeners ---
+            el.currencySelect.addEventListener('change', (e) => {
+                state.currency = e.target.value;
+                saveState();
+                renderAll();
+            });
+
             el.periodYearSelect.addEventListener('change', (e) => {
                 switchPeriod(e.target.value, state.activeMonth);
             });
@@ -2265,115 +1982,124 @@
                 switchPeriod(state.activeYear, e.target.value);
             });
 
-            el.monthPillsStrip.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-pick-month]');
-                if (!btn) return;
-                switchPeriod(state.activeYear, btn.dataset.pickMonth);
-            });
-
-            el.annualMonthsTbody.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-open-month]');
-                if (!btn) return;
-                switchPeriod(state.activeYear, btn.dataset.openMonth);
-            });
-
             el.btnPrevPeriod.addEventListener('click', () => {
-                if (state.activeMonth === 'ALL') {
-                    switchPeriod(Number(state.activeYear) - 1, 'ALL');
-                    return;
+                const curM = state.activeMonth === 'ALL' ? 1 : Number(state.activeMonth);
+                let prevM = curM - 1;
+                let prevY = Number(state.activeYear);
+                if (prevM < 1) {
+                    prevM = 12;
+                    prevY -= 1;
                 }
-                const m = Number(state.activeMonth);
-                if (m > 1) {
-                    switchPeriod(state.activeYear, String(m - 1).padStart(2, '0'));
-                } else {
-                    switchPeriod(Number(state.activeYear) - 1, '12');
-                }
+                switchPeriod(String(prevY), String(prevM).padStart(2, '0'));
             });
 
             el.btnNextPeriod.addEventListener('click', () => {
-                if (state.activeMonth === 'ALL') {
-                    switchPeriod(Number(state.activeYear) + 1, 'ALL');
-                    return;
+                const curM = state.activeMonth === 'ALL' ? 12 : Number(state.activeMonth);
+                let nextM = curM + 1;
+                let nextY = Number(state.activeYear);
+                if (nextM > 12) {
+                    nextM = 1;
+                    nextY += 1;
                 }
-                const m = Number(state.activeMonth);
-                if (m < 12) {
-                    switchPeriod(state.activeYear, String(m + 1).padStart(2, '0'));
-                } else {
-                    switchPeriod(Number(state.activeYear) + 1, '01');
-                }
+                switchPeriod(String(nextY), String(nextM).padStart(2, '0'));
             });
 
             el.btnAddYear.addEventListener('click', () => {
-                const suggested = String(Math.max(...state.years.map(Number)) + 1);
                 openConfirmModal(
                     'Add Year to Tracker',
-                    'Enter any past or future year (e.g., 2023 or 2031) to track or enter historical expenses:',
-                    'Add & Switch Year',
+                    'Enter any past or future year (e.g., 2023 or 2031) to track or plan household budgets.',
+                    'Add Year',
                     () => {
-                        const val = parseInt(el.modalYearInput.value, 10);
-                        if (!val || val < 1990 || val > 2150) {
-                            showToast('Please enter a valid 4-digit year (1990–2150).');
+                        const rawYear = (el.modalYearInput.value || '').trim();
+                        if (!/^\d{4}$/.test(rawYear)) {
+                            showToast('Please enter a valid 4-digit year.', true);
                             return;
                         }
-                        const yearStr = String(val);
-                        ensureYearInList(yearStr);
-                        switchPeriod(yearStr, state.activeMonth === 'ALL' ? 'ALL' : '01');
-                        showToast(`Switched to year ${yearStr}`);
+                        switchPeriod(rawYear, state.activeMonth === 'ALL' ? '01' : state.activeMonth);
+                        showToast(`Switched to ${rawYear}`);
                     },
-                    { isInput: true, defaultValue: suggested }
+                    { showYearInput: true }
                 );
             });
 
+            el.monthPillsStrip.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-pill-month]');
+                if (!btn) return;
+                switchPeriod(state.activeYear, btn.getAttribute('data-pill-month'));
+            });
+
+            el.annualMonthsTbody.addEventListener('click', (e) => {
+                const target = e.target.closest('[data-open-month]');
+                if (!target) return;
+                switchPeriod(state.activeYear, target.getAttribute('data-open-month'));
+            });
+
+            // Copy Previous Month Budget Caps
             el.btnCopyPrevMonth.addEventListener('click', () => {
-                if (state.activeMonth === 'ALL') return;
-                const prevKey = getPreviousPeriodKey(state.activeYear, state.activeMonth);
-                const prevData = state.periods[prevKey];
-                const sourceLines = prevData && prevData.budgetLines.length > 0
-                    ? prevData.budgetLines
-                    : state.defaultTemplateLines;
+                const month = state.activeMonth === 'ALL' ? '01' : state.activeMonth;
+                const curM = Number(month);
+                const prevM = curM === 1 ? 12 : curM - 1;
+                const prevY = curM === 1 ? Number(state.activeYear) - 1 : Number(state.activeYear);
+                const prevKey = getPeriodKey(String(prevY), String(prevM).padStart(2, '0'));
+                const prevPeriod = state.periods[prevKey];
 
-                const currentPeriod = getActivePeriodData();
-                currentPeriod.budgetLines = cloneLines(sourceLines);
-                saveState();
-                renderAll();
-                showToast(`Copied ${sourceLines.length} budget line caps from ${prevData ? prevKey : 'Default Template'}`);
-            });
-
-            el.btnSaveAsTemplate.addEventListener('click', () => {
-                if (state.activeMonth === 'ALL') return;
-                const currentPeriod = getActivePeriodData();
-                state.defaultTemplateLines = cloneLines(currentPeriod.budgetLines);
-                saveState();
-                showToast('Saved current budget caps as the default template for future months!');
-            });
-
-            // --- Event Listeners: Currency, Budget Lines, Expenses ---
-            el.currencySelect.addEventListener('change', (e) => {
-                state.currency = e.target.value;
-                saveState();
-                renderAll();
-                showToast(`Currency updated to ${state.currency}`);
-            });
-
-            el.budgetLineForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                if (state.activeMonth === 'ALL') return;
-
-                const period = getActivePeriodData();
-                const name = el.budgetLineName.value.trim();
-                const limit = parseFloat(el.budgetLineLimit.value);
-                const editingId = el.editBudgetLineId.value;
-
-                if (!name || isNaN(limit) || limit < 0) {
-                    showToast('Please enter a valid line item name and budget limit.');
+                if (!prevPeriod || !prevPeriod.budgetLines || prevPeriod.budgetLines.length === 0) {
+                    showToast(`No budget lines found in ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}.`, true);
                     return;
                 }
 
-                if (editingId) {
-                    const idx = period.budgetLines.findIndex((b) => b.id === editingId);
-                    if (idx !== -1) {
-                        period.budgetLines[idx] = { ...period.budgetLines[idx], name, limit };
-                        showToast(`Updated "${name}" budget to ${formatMoney(limit)}`);
+                const applyCopy = () => {
+                    const current = ensurePeriodExists(state.activeYear, month);
+                    current.budgetLines = cloneLines(prevPeriod.budgetLines);
+                    saveState();
+                    renderAll();
+                    showToast(`Copied budget caps from ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}`);
+                };
+
+                const current = ensurePeriodExists(state.activeYear, month);
+                if (current.budgetLines.length > 0) {
+                    openConfirmModal(
+                        'Replace Current Month Caps?',
+                        `Overwrite ${getMonthMeta(month).full} ${state.activeYear} budget caps with those from ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}?`,
+                        'Copy Caps',
+                        applyCopy
+                    );
+                } else {
+                    applyCopy();
+                }
+            });
+
+            // Save Current Month Caps as Default Template
+            el.btnSaveAsTemplate.addEventListener('click', () => {
+                const period = getActivePeriod();
+                if (!period.budgetLines || period.budgetLines.length === 0) {
+                    showToast('Add at least one budget line item before saving a template.', true);
+                    return;
+                }
+                state.defaultTemplateLines = cloneLines(period.budgetLines);
+                saveState();
+                showToast('Saved current budget lines as default template for new months!');
+            });
+
+            // Add / Edit Budget Line Item
+            el.budgetLineForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = (el.budgetLineName.value || '').trim();
+                const limit = parseFloat(el.budgetLineLimit.value);
+                if (!name || isNaN(limit) || limit < 0) {
+                    showToast('Please enter a valid line name and cap amount.', true);
+                    return;
+                }
+
+                const period = getActivePeriod();
+                const editId = el.editBudgetLineId.value;
+
+                if (editId) {
+                    const existing = period.budgetLines.find(l => l.id === editId);
+                    if (existing) {
+                        existing.name = name;
+                        existing.limit = limit;
+                        showToast(`Updated "${name}" cap to ${formatMoney(limit)}`);
                     }
                 } else {
                     const newLine = {
@@ -2383,6 +2109,9 @@
                         styleIdx: period.budgetLines.length % PALETTE_STYLES.length
                     };
                     period.budgetLines.push(newLine);
+                    if (state.defaultTemplateLines.length === 0) {
+                        state.defaultTemplateLines = cloneLines(period.budgetLines);
+                    }
                     showToast(`Added "${name}" (${formatMoney(limit)})`);
                 }
 
@@ -2394,481 +2123,463 @@
             el.btnCancelBudgetLine.addEventListener('click', resetBudgetLineForm);
 
             el.budgetLinesGrid.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-bl-action]');
-                if (!btn || state.activeMonth === 'ALL') return;
-                const period = getActivePeriodData();
-                const action = btn.dataset.blAction;
-                const id = btn.dataset.id;
+                const editBtn = e.target.closest('[data-edit-line]');
+                if (editBtn) {
+                    const id = editBtn.getAttribute('data-edit-line');
+                    const period = getActivePeriod();
+                    const line = period.budgetLines.find(l => l.id === id);
+                    if (!line) return;
+                    el.editBudgetLineId.value = line.id;
+                    el.budgetLineName.value = line.name;
+                    el.budgetLineLimit.value = line.limit;
+                    el.btnSaveBudgetLine.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Save</span>`;
+                    el.btnCancelBudgetLine.classList.remove('hidden');
+                    lucide.createIcons();
+                    el.budgetLineName.focus();
+                    return;
+                }
 
-                if (action === 'edit') {
-                    startEditingBudgetLine(id);
-                } else if (action === 'delete') {
-                    const target = period.budgetLines.find((b) => b.id === id);
-                    if (!target) return;
-                    const linkedExpenses = period.expenses.filter((exp) => exp.budgetLineId === id).length;
+                const delBtn = e.target.closest('[data-delete-line]');
+                if (delBtn) {
+                    const id = delBtn.getAttribute('data-delete-line');
+                    const period = getActivePeriod();
+                    const line = period.budgetLines.find(l => l.id === id);
+                    if (!line) return;
 
-                    const performDelete = () => {
-                        period.budgetLines = period.budgetLines.filter((b) => b.id !== id);
-                        if (el.editBudgetLineId.value === id) resetBudgetLineForm();
-                        saveState();
-                        renderAll();
-                        showToast(`Removed budget line "${target.name}"`);
-                    };
-
-                    if (linkedExpenses > 0) {
-                        openConfirmModal(
-                            `Delete "${target.name}" Budget Line?`,
-                            `There are ${linkedExpenses} expense(s) logged under "${target.name}" this month. Deleting this cap will leave those expenses in the ledger.`,
-                            'Delete Budget Line',
-                            performDelete
-                        );
-                    } else {
-                        performDelete();
-                    }
+                    openConfirmModal(
+                        `Delete "${line.name}"?`,
+                        'This will remove the budget allocation line item. Any expenses under it will remain in the ledger as Unassigned.',
+                        'Delete Line',
+                        () => {
+                            period.budgetLines = period.budgetLines.filter(l => l.id !== id);
+                            if (el.editBudgetLineId.value === id) resetBudgetLineForm();
+                            saveState();
+                            renderAll();
+                            showToast(`Removed "${line.name}"`);
+                        }
+                    );
                 }
             });
 
+            // Add / Edit Expense Form
             el.expenseBudgetLine.addEventListener('change', updateLiveImpactPreview);
             el.expenseAmount.addEventListener('input', updateLiveImpactPreview);
 
             el.expenseForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                if (state.activeMonth === 'ALL') return;
-
-                const period = getActivePeriodData();
+                const period = getActivePeriod();
                 const budgetLineId = el.expenseBudgetLine.value;
-                const description = el.expenseDesc.value.trim();
-                const notes = el.expenseNotes.value.trim();
+                const description = (el.expenseDesc.value || '').trim();
+                const notes = (el.expenseNotes.value || '').trim();
                 const amount = parseFloat(el.expenseAmount.value);
                 const date = el.expenseDate.value || getDefaultDateForActivePeriod();
-                const editingId = el.editExpenseId.value;
 
                 if (!budgetLineId) {
-                    showToast('Please select or create a budget line item first.');
+                    showToast('Please create and select a Budget Line first.', true);
                     return;
                 }
                 if (!description || isNaN(amount) || amount <= 0) {
-                    showToast('Please enter a valid description and positive amount.');
+                    showToast('Please enter a valid description and amount.', true);
                     return;
                 }
 
-                if (editingId) {
-                    const index = period.expenses.findIndex((item) => item.id === editingId);
-                    if (index !== -1) {
-                        period.expenses[index] = {
-                            ...period.expenses[index],
-                            budgetLineId,
-                            description,
-                            notes,
-                            amount,
-                            date
-                        };
-                        showToast('Expense deduction updated');
+                const editId = el.editExpenseId.value;
+                if (editId) {
+                    const exp = period.expenses.find(item => item.id === editId);
+                    if (exp) {
+                        exp.budgetLineId = budgetLineId;
+                        exp.description = description;
+                        exp.notes = notes;
+                        exp.amount = amount;
+                        exp.date = date;
+                        showToast('Updated expense deduction');
                     }
                 } else {
-                    const newExpense = {
-                        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    period.expenses.push({
+                        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         budgetLineId,
                         description,
                         notes,
                         amount,
                         date,
                         createdAt: Date.now()
-                    };
-                    period.expenses.push(newExpense);
-                    const lineObj = period.budgetLines.find((b) => b.id === budgetLineId);
-                    showToast(`Deducted ${formatMoney(amount)} from ${lineObj ? lineObj.name : 'budget'}`);
+                    });
+                    showToast(`Deducted ${formatMoney(amount)} for ${description}`);
                 }
 
-                saveState();
                 resetExpenseForm();
+                saveState();
                 renderAll();
             });
 
             el.btnCancelEdit.addEventListener('click', resetExpenseForm);
 
             el.expenseTableBody.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn || state.activeMonth === 'ALL') return;
-                const period = getActivePeriodData();
-                const action = btn.dataset.action;
-                const id = btn.dataset.id;
+                const editBtn = e.target.closest('[data-edit-exp]');
+                if (editBtn) {
+                    const id = editBtn.getAttribute('data-edit-exp');
+                    const period = getActivePeriod();
+                    const exp = period.expenses.find(item => item.id === id);
+                    if (!exp) return;
 
-                if (action === 'edit') {
-                    startEditingExpense(id);
-                } else if (action === 'delete') {
-                    const item = period.expenses.find((x) => x.id === id);
-                    period.expenses = period.expenses.filter((x) => x.id !== id);
-                    if (el.editExpenseId.value === id) resetExpenseForm();
-                    saveState();
-                    renderAll();
-                    if (item) showToast(`Removed "${item.description}"`);
+                    el.editExpenseId.value = exp.id;
+                    el.expenseBudgetLine.value = exp.budgetLineId;
+                    el.expenseDesc.value = exp.description;
+                    el.expenseNotes.value = exp.notes || '';
+                    el.expenseAmount.value = exp.amount;
+                    el.expenseDate.value = exp.date;
+
+                    el.formHeading.innerHTML = `
+                        <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </span>
+                        Edit Expense Deduction
+                    `;
+                    el.btnSubmitExpense.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Save Changes</span>`;
+                    el.btnCancelEdit.classList.remove('hidden');
+                    updateLiveImpactPreview();
+                    lucide.createIcons();
+                    el.expenseDesc.focus();
+                    return;
+                }
+
+                const delBtn = e.target.closest('[data-delete-exp]');
+                if (delBtn) {
+                    const id = delBtn.getAttribute('data-delete-exp');
+                    const period = getActivePeriod();
+                    const exp = period.expenses.find(item => item.id === id);
+                    if (!exp) return;
+
+                    openConfirmModal(
+                        'Delete Expense?',
+                        `Remove "${exp.description}" (${formatMoney(exp.amount)}) and restore it back to your remaining budget?`,
+                        'Delete Expense',
+                        () => {
+                            period.expenses = period.expenses.filter(item => item.id !== id);
+                            if (el.editExpenseId.value === id) resetExpenseForm();
+                            saveState();
+                            renderAll();
+                            showToast(`Deleted "${exp.description}"`);
+                        }
+                    );
                 }
             });
 
             el.searchExpenses.addEventListener('input', renderAll);
             el.filterBudgetLine.addEventListener('change', renderAll);
 
-            // --- Sample Data (Late 2026 Historical + Jan & Feb 2027) ---
+            // --- Load Sample Data (Optional Testing Helper) ---
             el.btnSampleData.addEventListener('click', () => {
-                state.currency = 'PHP';
-                state.defaultTemplateLines = getDefaultBudgetLines();
-                ensureYearInList('2026');
-                ensureYearInList('2027');
+                if (state.activeMonth === 'ALL') {
+                    switchPeriod(state.activeYear, '01');
+                }
+                const month = state.activeMonth === 'ALL' ? '01' : state.activeMonth;
+                const period = ensurePeriodExists(state.activeYear, month);
+                const prefix = `${state.activeYear}-${month}`;
 
-                state.periods['2026-12'] = {
-                    budgetLines: getDefaultBudgetLines(),
-                    expenses: [
-                        { id: 'h1', budgetLineId: 'bl_electricity', description: 'Meralco December Holiday Bill', notes: 'AC & holiday lights', amount: 18400, date: '2026-12-10', createdAt: 1 },
-                        { id: 'h2', budgetLineId: 'bl_groceries', description: 'Noche Buena & Monthly Groceries', notes: 'S&R bulk shopping', amount: 16200, date: '2026-12-18', createdAt: 2 },
-                        { id: 'h3', budgetLineId: 'bl_711', description: '711 Coffee & Road Snacks', notes: 'Holiday errands', amount: 2150, date: '2026-12-22', createdAt: 3 },
-                        { id: 'h4', budgetLineId: 'bl_gas', description: 'Petron Blaze Full Tank x2', notes: 'Province trip', amount: 6400, date: '2026-12-27', createdAt: 4 }
-                    ]
+                const loadDemo = () => {
+                    const sampleLines = [
+                        { id: 'bl_electricity', name: 'Electricity', limit: 20000, styleIdx: 0 },
+                        { id: 'bl_groceries', name: 'Groceries', limit: 17000, styleIdx: 1 },
+                        { id: 'bl_711', name: '711 Food Trips', limit: 3000, styleIdx: 2 },
+                        { id: 'bl_gas', name: 'Gas / Transportation', limit: 7000, styleIdx: 3 }
+                    ];
+                    period.budgetLines = cloneLines(sampleLines);
+                    if (state.defaultTemplateLines.length === 0) {
+                        state.defaultTemplateLines = cloneLines(sampleLines);
+                    }
+                    period.expenses = [
+                        { id: 'exp_s1_' + Date.now(), budgetLineId: 'bl_electricity', description: 'Monthly Electric Bill', notes: 'Auto-debit billing', amount: 11450, date: `${prefix}-05`, createdAt: 1 },
+                        { id: 'exp_s2_' + Date.now(), budgetLineId: 'bl_groceries', description: 'Weekly Supermarket Haul', notes: 'Fresh produce & pantry', amount: 6850, date: `${prefix}-08`, createdAt: 2 },
+                        { id: 'exp_s3_' + Date.now(), budgetLineId: 'bl_711', description: '7-Eleven Coffee & Snacks', notes: 'Late night run', amount: 420, date: `${prefix}-11`, createdAt: 3 },
+                        { id: 'exp_s4_' + Date.now(), budgetLineId: 'bl_gas', description: 'Full Tank Unleaded Gas', notes: 'Shell station', amount: 2650, date: `${prefix}-14`, createdAt: 4 }
+                    ];
+                    resetBudgetLineForm();
+                    resetExpenseForm();
+                    saveState();
+                    renderAll();
+                    showToast(`Loaded sample budget & expenses for ${getMonthMeta(month).full} ${state.activeYear}`);
                 };
 
-                state.periods['2027-01'] = {
-                    budgetLines: getDefaultBudgetLines(),
-                    expenses: [
-                        { id: 's1', budgetLineId: 'bl_electricity', description: 'Meralco January Bill', notes: 'Billing period cycle', amount: 14850, date: '2027-01-08', createdAt: 1 },
-                        { id: 's2', budgetLineId: 'bl_groceries', description: 'S&R / Supermarket Weekly Groceries', notes: 'Household essentials', amount: 8900, date: '2027-01-11', createdAt: 2 },
-                        { id: 's3', budgetLineId: 'bl_711', description: '711 Coffee & Midnight Snacks', notes: 'Late night run', amount: 1250, date: '2027-01-14', createdAt: 3 },
-                        { id: 's4', budgetLineId: 'bl_gas', description: 'Shell V-Power Full Tank', notes: 'Weekday commute', amount: 3400, date: '2027-01-16', createdAt: 4 },
-                        { id: 's5', budgetLineId: 'bl_711', description: '711 Bento Meals & Drinks', notes: 'Quick lunch', amount: 1450, date: '2027-01-20', createdAt: 5 },
-                        { id: 's6', budgetLineId: 'bl_groceries', description: 'Fresh Produce & Pantry Restock', notes: 'Weekend market', amount: 4200, date: '2027-01-24', createdAt: 6 }
-                    ]
-                };
-
-                state.periods['2027-02'] = {
-                    budgetLines: getDefaultBudgetLines(),
-                    expenses: [
-                        { id: 'f1', budgetLineId: 'bl_electricity', description: 'Meralco February Bill', notes: 'Cooler weather savings', amount: 13200, date: '2027-02-09', createdAt: 1 },
-                        { id: 'f2', budgetLineId: 'bl_gas', description: 'Shell Fuel Refill', notes: 'Office commute', amount: 2900, date: '2027-02-12', createdAt: 2 }
-                    ]
-                };
-
-                state.activeYear = '2027';
-                state.activeMonth = '01';
-                resetBudgetLineForm();
-                resetExpenseForm();
-                saveState();
-                renderAll();
-                showToast('Loaded sample data for Dec 2026, Jan 2027 & Feb 2027!');
+                if (period.budgetLines.length > 0 || period.expenses.length > 0) {
+                    openConfirmModal(
+                        'Load Sample Data?',
+                        `This will replace the current budget lines and expenses in ${getMonthMeta(month).full} ${state.activeYear} with sample data.`,
+                        'Load Sample Data',
+                        loadDemo
+                    );
+                } else {
+                    loadDemo();
+                }
             });
 
             // --- CSV Export (Current Month or Full Year) ---
-            function exportMonthCSV(year, month) {
-                const period = ensurePeriodExists(year, month);
-                const monthMeta = getMonthMeta(month);
-                const totalAllotted = period.budgetLines.reduce((acc, b) => acc + b.limit, 0);
-
-                const lineMap = new Map(period.budgetLines.map((b) => [b.id, { ...b, spent: 0 }]));
-                period.expenses.forEach((exp) => {
-                    if (lineMap.has(exp.budgetLineId)) lineMap.get(exp.budgetLineId).spent += exp.amount;
-                });
-
-                const rows = [
-                    [`HOUSE HOLD EXPENSES — ${monthMeta.full.toUpperCase()} ${year}`],
-                    ['Budget Line Item', `Currency (${state.currency})`, 'Allotted Limit', 'Spent', 'Remaining', 'Status']
-                ];
-
-                lineMap.forEach((line) => {
-                    const rem = line.limit - line.spent;
-                    const status = rem < 0 ? 'EXCEEDED' : (line.limit > 0 && line.spent / line.limit >= 0.8 ? 'NEAR LIMIT' : 'ON TRACK');
-                    rows.push([
-                        `"${line.name.replace(/"/g, '""')}"`,
-                        state.currency,
-                        line.limit.toFixed(2),
-                        line.spent.toFixed(2),
-                        rem.toFixed(2),
-                        status
-                    ]);
-                });
-
-                rows.push([]);
-                rows.push(['EXPENSE DEDUCTIONS LEDGER']);
-                rows.push(['Date', 'Description', 'Notes', 'Budget Line Item', 'Expense Amount', 'Monthly Remaining Balance']);
-
-                const sorted = [...period.expenses].sort((a, b) => a.date.localeCompare(b.date));
-                let run = totalAllotted;
-                rows.push(['', 'INITIAL MONTHLY PLANNED BUDGET', '', '', '0.00', totalAllotted.toFixed(2)]);
-
-                for (const item of sorted) {
-                    run -= item.amount;
-                    const lineName = lineMap.get(item.budgetLineId)?.name || 'Unassigned';
-                    rows.push([
-                        item.date,
-                        `"${item.description.replace(/"/g, '""')}"`,
-                        `"${(item.notes || '').replace(/"/g, '""')}"`,
-                        `"${lineName.replace(/"/g, '""')}"`,
-                        item.amount.toFixed(2),
-                        run.toFixed(2)
-                    ]);
-                }
-
-                triggerCsvDownload(rows, `household-expenses-${year}-${month}.csv`);
-                showToast(`Exported ${monthMeta.full} ${year} to CSV`);
-            }
-
-            function exportFullYearCSV(year) {
-                const yearStats = computeYearStats(year);
-                const rows = [
-                    [`HOUSE HOLD EXPENSES — FULL YEAR ${year} SUMMARY (${state.currency})`],
-                    ['Month', 'Planned Budget', 'Actual Spent', 'Remaining', 'Transactions']
-                ];
-
-                yearStats.months.forEach((m) => {
-                    rows.push([
-                        `${m.full} ${year}`,
-                        m.planned.toFixed(2),
-                        m.spent.toFixed(2),
-                        m.remaining.toFixed(2),
-                        m.txCount
-                    ]);
-                });
-
-                rows.push([
-                    'TOTAL ANNUAL',
-                    yearStats.totalPlanned.toFixed(2),
-                    yearStats.totalSpent.toFixed(2),
-                    yearStats.totalRemaining.toFixed(2),
-                    yearStats.totalTx
-                ]);
-
-                triggerCsvDownload(rows, `household-expenses-full-year-${year}.csv`);
-                showToast(`Exported Full Year ${year} summary to CSV`);
-            }
-
-            function triggerCsvDownload(rows, filename) {
-                const csvContent = rows.map((r) => r.join(',')).join('\n');
+            function triggerCsvDownload(filename, rows) {
+                const csvContent = rows
+                    .map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+                    .join('\r\n');
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.setAttribute('download', filename);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
                 URL.revokeObjectURL(url);
             }
 
             el.btnExportCsv.addEventListener('click', () => {
                 if (state.activeMonth === 'ALL') {
-                    exportFullYearCSV(state.activeYear);
-                } else {
-                    exportMonthCSV(state.activeYear, state.activeMonth);
+                    el.btnExportYearCsv.click();
+                    return;
                 }
+                const monthMeta = getMonthMeta(state.activeMonth);
+                const { period, lineStats } = computePeriodMetrics(state.activeYear, state.activeMonth);
+                const lineMap = {};
+                lineStats.forEach(l => { lineMap[l.id] = l.name; });
+
+                const rows = [
+                    ['Year', 'Month', 'Date', 'Budget Line', 'Description', 'Notes', 'Amount', 'Currency']
+                ];
+                (period.expenses || []).forEach(exp => {
+                    rows.push([
+                        state.activeYear,
+                        monthMeta.full,
+                        exp.date,
+                        lineMap[exp.budgetLineId] || 'Unassigned',
+                        exp.description,
+                        exp.notes || '',
+                        exp.amount,
+                        state.currency
+                    ]);
+                });
+                triggerCsvDownload(`household-expenses-${state.activeYear}-${state.activeMonth}.csv`, rows);
+                showToast(`Exported ${monthMeta.full} ${state.activeYear} CSV`);
             });
 
             el.btnExportYearCsv.addEventListener('click', () => {
-                exportFullYearCSV(state.activeYear);
+                const rows = [
+                    ['Year', 'Month', 'Date', 'Budget Line', 'Description', 'Notes', 'Amount', 'Currency']
+                ];
+                MONTH_NAMES.forEach(m => {
+                    const { period, lineStats } = computePeriodMetrics(state.activeYear, m.num);
+                    const lineMap = {};
+                    lineStats.forEach(l => { lineMap[l.id] = l.name; });
+                    (period.expenses || []).forEach(exp => {
+                        rows.push([
+                            state.activeYear,
+                            m.full,
+                            exp.date,
+                            lineMap[exp.budgetLineId] || 'Unassigned',
+                            exp.description,
+                            exp.notes || '',
+                            exp.amount,
+                            state.currency
+                        ]);
+                    });
+                });
+                triggerCsvDownload(`household-expenses-${state.activeYear}-full-year.csv`, rows);
+                showToast(`Exported ${state.activeYear} Full Year CSV`);
             });
 
-            // --- Backup & Google Drive Sync Modal Listeners ---
-            function openBackupModal() {
-                if (el.currentOriginDisplay) {
-                    el.currentOriginDisplay.textContent = window.location.origin || 'https://your-app.netlify.app';
-                }
-                updateGoogleAuthUI();
-                el.backupModal.classList.remove('hidden');
-                el.backupModal.classList.add('flex');
-                lucide.createIcons();
-            }
-
-            function closeBackupModal() {
-                el.backupModal.classList.add('hidden');
-                el.backupModal.classList.remove('flex');
-            }
-
-            // Google Sign-In, Sync Now, Sign Out, Client ID Save & Install Listeners
+            // --- Google Sign-In, Share & Cloud Setup Modal Listeners ---
             el.btnGoogleSignin.addEventListener('click', () => {
-                const cid = (googleAuth.clientId || '').trim();
-                if (!cid) {
-                    openBackupModal();
-                    showToast('Paste your Google OAuth Client ID first to enable Gmail sign-in.');
-                    setTimeout(() => el.googleClientIdInput?.focus(), 100);
+                const clientId = getConfiguredGoogleClientId();
+                if (!clientId) {
+                    el.backupModal.classList.remove('hidden');
+                    el.backupModal.classList.add('flex');
+                    showToast('Please paste your Google OAuth Client ID first.', true);
                     return;
                 }
-                if (!googleAuth.tokenClient && !initGoogleTokenClient()) {
-                    showToast('Google Sign-In library is still loading. Please try again in a second.');
+                if (!googleTokenClient && !initGoogleTokenClient()) {
+                    showToast('Google Sign-In library is still loading. Please try again in a second.', true);
                     return;
                 }
-                googleAuth.tokenClient.requestAccessToken({ prompt: 'consent' });
+                googleTokenClient.requestAccessToken({ prompt: 'consent' });
             });
 
-            el.btnSyncNow.addEventListener('click', () => {
-                if (googleAuth.accessToken) {
-                    uploadToGoogleDrive();
-                }
-            });
+            el.btnSyncNow.addEventListener('click', () => syncWithGoogleDrive(false));
 
             el.btnGoogleSignout.addEventListener('click', () => {
-                if (googleAuth.accessToken && window.google?.accounts?.oauth2) {
-                    window.google.accounts.oauth2.revoke(googleAuth.accessToken, () => {});
+                if (googleAccessToken && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
+                    google.accounts.oauth2.revoke(googleAccessToken, () => {});
                 }
-                googleAuth.accessToken = null;
-                googleAuth.user = null;
-                googleAuth.driveFileId = null;
+                googleAccessToken = null;
+                googleUserProfile = null;
+                driveCloudFileId = null;
                 updateGoogleAuthUI();
                 showToast('Signed out of Google Drive sync');
             });
 
-            el.btnSaveClientId.addEventListener('click', () => {
-                const newCid = el.googleClientIdInput.value.trim();
-                googleAuth.clientId = newCid;
-                localStorage.setItem(GOOGLE_CLIENT_ID_STORAGE_KEY, newCid);
-                googleAuth.tokenClient = null;
-                initGoogleTokenClient();
-                updateGoogleAuthUI();
-                showToast(newCid ? 'Google OAuth Client ID saved! You can now sign in with Google.' : 'Client ID cleared.');
-            });
-
-            el.btnCopyAppLink.addEventListener('click', () => {
-                const shareUrl = window.location.href;
-                const tempInput = document.createElement('input');
-                tempInput.value = shareUrl;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                document.execCommand('copy');
-                document.body.removeChild(tempInput);
-                showToast('App link copied to clipboard!');
-            });
-
-            el.btnInstallApp.addEventListener('click', handleInstallAppClick);
-            el.btnCloseInstall.addEventListener('click', () => {
-                el.installModal.classList.add('hidden');
-                el.installModal.classList.remove('flex');
-            });
-            el.btnDoneInstall.addEventListener('click', () => {
-                el.installModal.classList.add('hidden');
-                el.installModal.classList.remove('flex');
-            });
-            el.installModal.addEventListener('click', (e) => {
-                if (e.target === el.installModal) {
-                    el.installModal.classList.add('hidden');
-                    el.installModal.classList.remove('flex');
+            el.btnBackupSync.addEventListener('click', () => {
+                el.googleClientIdInput.value = getConfiguredGoogleClientId();
+                if (el.currentOriginDisplay) {
+                    el.currentOriginDisplay.textContent = window.location.origin;
                 }
+                el.lastBackupLabel.textContent = `Last manual backup: ${state.lastBackupAt ? new Date(state.lastBackupAt).toLocaleString() : 'Never'}`;
+                updateGoogleAuthUI();
+                el.backupModal.classList.remove('hidden');
+                el.backupModal.classList.add('flex');
+                lucide.createIcons();
             });
 
-            el.btnBackupSync.addEventListener('click', openBackupModal);
+            const closeBackupModal = () => {
+                el.backupModal.classList.add('hidden');
+                el.backupModal.classList.remove('flex');
+            };
             el.btnCloseBackup.addEventListener('click', closeBackupModal);
             el.btnDoneBackup.addEventListener('click', closeBackupModal);
             el.backupModal.addEventListener('click', (e) => {
                 if (e.target === el.backupModal) closeBackupModal();
             });
 
+            el.btnSaveClientId.addEventListener('click', () => {
+                const val = (el.googleClientIdInput.value || '').trim();
+                if (val) {
+                    localStorage.setItem(GOOGLE_CLIENT_ID_STORAGE_KEY, val);
+                } else {
+                    localStorage.removeItem(GOOGLE_CLIENT_ID_STORAGE_KEY);
+                }
+                googleTokenClient = null;
+                initGoogleTokenClient();
+                updateGoogleAuthUI();
+                showToast(val ? 'Google Client ID saved!' : 'Cleared custom Client ID');
+            });
+
+            el.btnCopyAppLink.addEventListener('click', () => {
+                const url = window.location.href.split('#')[0];
+                const temp = document.createElement('textarea');
+                temp.value = url;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('App link copied to clipboard!');
+            });
+
             el.btnDownloadJson.addEventListener('click', () => {
-                state.lastBackupAt = new Date().toISOString();
+                state.lastBackupAt = Date.now();
                 saveState();
-                renderAll();
-
-                const payload = JSON.stringify(buildBackupPayload(), null, 2);
-                const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+                el.lastBackupLabel.textContent = `Last manual backup: ${new Date(state.lastBackupAt).toLocaleString()}`;
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.setAttribute('download', `household-expenses-backup-${getTodayISO()}.json`);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `household-expenses-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-
-                showToast('Full backup (.json) downloaded — ready to save in Google Drive!');
+                showToast('Downloaded full JSON backup');
             });
 
             el.inputRestoreJson.addEventListener('change', (e) => {
-                const file = e.target.files?.[0];
+                const file = e.target.files && e.target.files[0];
                 if (!file) return;
-
                 const reader = new FileReader();
                 reader.onload = (evt) => {
                     try {
-                        const parsed = JSON.parse(evt.target.result);
-                        const imported = parsed.data && parsed.data.periods ? parsed.data : parsed;
-
-                        if (!imported || typeof imported.periods !== 'object') {
-                            showToast('Invalid backup file format.');
-                            return;
+                        const imported = JSON.parse(evt.target.result);
+                        if (!imported || typeof imported !== 'object' || !imported.periods) {
+                            throw new Error('Invalid backup format');
                         }
-
-                        openConfirmModal(
-                            'Restore Backup File?',
-                            `This will load all years and months from "${file.name}" into House Hold Expenses.`,
-                            'Restore Data',
-                            () => {
-                                state.currency = imported.currency || 'PHP';
-                                state.activeYear = String(imported.activeYear || '2027');
-                                state.activeMonth = String(imported.activeMonth || '01');
-                                state.years = Array.isArray(imported.years) ? imported.years.map(String) : ['2027'];
-                                state.defaultTemplateLines = Array.isArray(imported.defaultTemplateLines)
-                                    ? imported.defaultTemplateLines
-                                    : getDefaultBudgetLines();
-                                state.periods = imported.periods;
-                                ensureYearInList(state.activeYear);
-
-                                saveState();
-                                renderAll();
-                                closeBackupModal();
-                                showToast('Backup restored successfully!');
-                            }
-                        );
+                        state = {
+                            ...state,
+                            ...imported,
+                            updatedAt: Date.now()
+                        };
+                        saveState();
+                        renderAll();
+                        showToast('Restored backup successfully!');
                     } catch (err) {
-                        showToast('Could not read JSON backup file.');
-                    } finally {
-                        el.inputRestoreJson.value = '';
+                        showToast('Could not restore file: invalid JSON backup.', true);
                     }
+                    el.inputRestoreJson.value = '';
                 };
                 reader.readAsText(file);
             });
 
             el.btnLinkAutosync.addEventListener('click', async () => {
                 if (!window.showSaveFilePicker) {
-                    showToast('Direct folder auto-sync requires Chrome or Edge on desktop. Use "Download .JSON" instead.');
+                    showToast('Desktop folder auto-sync requires Chrome or Edge on PC/Mac.', true);
                     return;
                 }
                 try {
-                    const handle = await window.showSaveFilePicker({
+                    fileHandle = await window.showSaveFilePicker({
                         suggestedName: 'household-expenses-backup.json',
-                        types: [{
-                            description: 'JSON Backup File',
-                            accept: { 'application/json': ['.json'] }
-                        }]
+                        types: [{ description: 'JSON Backup File', accept: { 'application/json': ['.json'] } }]
                     });
-                    autoSyncFileHandle = handle;
-                    await writeToLinkedDriveFile();
-
+                    await writeToLinkedDriveFile(JSON.stringify(state, null, 2));
                     el.autosyncDot.classList.remove('hidden');
-                    el.btnLinkAutosyncLabel.textContent = 'Linked ✓';
-                    el.autosyncStatusText.innerHTML = `Auto-syncing every change directly to <strong>${escapeHTML(handle.name)}</strong>.`;
-                    showToast(`Linked live auto-sync to ${handle.name}`);
+                    el.autosyncStatusText.textContent = `Auto-syncing live to "${fileHandle.name}"`;
+                    el.btnLinkAutosyncLabel.textContent = 'Linked';
+                    showToast(`Auto-sync linked to ${fileHandle.name}`);
                 } catch (err) {
-                    if (err.name !== 'AbortError') {
-                        showToast('Could not link file for auto-sync.');
+                    if (err && err.name !== 'AbortError') {
+                        showToast('Could not link auto-sync file.', true);
                     }
                 }
             });
 
-            // --- Clear Current Month & Reset All ---
-            el.btnClearExpenses.addEventListener('click', () => {
-                if (state.activeMonth === 'ALL') {
-                    showToast('Select a specific month first to clear its expenses.');
+            // --- PWA Install Modal Listeners ---
+            el.btnInstallApp.addEventListener('click', async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('Installing House Hold Expenses...');
+                    }
+                    deferredInstallPrompt = null;
                     return;
                 }
-                const period = getActivePeriodData();
-                const monthMeta = getMonthMeta(state.activeMonth);
-                if (period.expenses.length === 0) {
-                    showToast(`${monthMeta.full} ${state.activeYear} already has 0 expenses.`);
+
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                el.installInstructionsBody.innerHTML = isIOS
+                    ? `<p><strong>On iPhone / iPad (Safari):</strong></p>
+                       <ol class="list-decimal ml-4 space-y-1">
+                           <li>Tap the <strong>Share</strong> icon (square with an upward arrow) at the bottom of Safari.</li>
+                           <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                           <li>Tap <strong>Add</strong> in the top-right corner to install the app icon.</li>
+                       </ol>`
+                    : `<p><strong>On Android, Windows, or Mac (Chrome / Edge):</strong></p>
+                       <ol class="list-decimal ml-4 space-y-1">
+                           <li>Open your browser's top-right menu (<strong>&#8942;</strong> or <strong>&hellip;</strong>) or look for the <strong>Install</strong> icon in the address bar.</li>
+                           <li>Select <strong>Install House Hold Expenses</strong> or <strong>Add to Home screen</strong>.</li>
+                       </ol>`;
+                el.installModal.classList.remove('hidden');
+                el.installModal.classList.add('flex');
+                lucide.createIcons();
+            });
+
+            const closeInstallModal = () => {
+                el.installModal.classList.add('hidden');
+                el.installModal.classList.remove('flex');
+            };
+            el.btnCloseInstall.addEventListener('click', closeInstallModal);
+            el.btnDoneInstall.addEventListener('click', closeInstallModal);
+            el.installModal.addEventListener('click', (e) => {
+                if (e.target === el.installModal) closeInstallModal();
+            });
+
+            // --- Clear Month & Reset All ---
+            el.btnClearExpenses.addEventListener('click', () => {
+                const month = state.activeMonth === 'ALL' ? '01' : state.activeMonth;
+                const period = ensurePeriodExists(state.activeYear, month);
+                if (!period.expenses || period.expenses.length === 0) {
+                    showToast('No expenses to clear in this month.');
                     return;
                 }
                 openConfirmModal(
-                    `Clear ${monthMeta.full} ${state.activeYear} Expenses?`,
-                    `This removes all expense deductions for ${monthMeta.full} ${state.activeYear} while keeping your budget caps and all other months intact.`,
-                    'Clear Month Expenses',
+                    `Clear ${getMonthMeta(month).full} ${state.activeYear} Expenses?`,
+                    'This will delete all logged expenses for this month while keeping your budget caps intact.',
+                    'Clear Month',
                     () => {
                         period.expenses = [];
                         resetExpenseForm();
                         saveState();
                         renderAll();
-                        showToast(`Cleared expenses for ${monthMeta.full} ${state.activeYear}`);
+                        showToast(`Cleared expenses for ${getMonthMeta(month).full} ${state.activeYear}`);
                     }
                 );
             });
@@ -2876,7 +2587,7 @@
             el.btnResetAll.addEventListener('click', () => {
                 openConfirmModal(
                     'Reset All Years & Data?',
-                    'This will clear all stored years and expenses and reset back to January 2027 with your default budget template (Electricity, Groceries, 711 Food Trips, Gas / Transportation).',
+                    'This will clear all stored years, budget line items, and expenses back to a clean blank slate.',
                     'Yes, Reset Everything',
                     () => {
                         state = {
@@ -2884,20 +2595,21 @@
                             activeYear: '2027',
                             activeMonth: '01',
                             years: ['2024', '2025', '2026', '2027', '2028', '2029', '2030'],
-                            defaultTemplateLines: getDefaultBudgetLines(),
+                            defaultTemplateLines: [],
                             periods: {
                                 '2027-01': {
-                                    budgetLines: getDefaultBudgetLines(),
+                                    budgetLines: [],
                                     expenses: []
                                 }
                             },
-                            lastBackupAt: state.lastBackupAt
+                            lastBackupAt: state.lastBackupAt,
+                            updatedAt: Date.now()
                         };
                         resetBudgetLineForm();
                         resetExpenseForm();
                         saveState();
                         renderAll();
-                        showToast('Reset to clean 2027 Master Budget Plan');
+                        showToast('Reset to a clean blank slate');
                     }
                 );
             });
