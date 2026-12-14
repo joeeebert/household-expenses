@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>House Hold Expenses — Smart Expense &amp; Budget Ledger</title>
     <!-- PWA & Mobile App Meta Tags (Android / iOS / Desktop) -->
-    <meta name="theme-color" content="#4f46e5">
+    <meta name="theme-color" content="#09090b">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="House Hold Expenses">
     <link id="pwa-manifest-link" rel="manifest" href="">
     <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
@@ -31,6 +31,12 @@
                     colors: {
                         slate: {
                             850: '#172033',
+                        },
+                        obsidian: {
+                            950: '#060608',
+                            900: '#0b0b0e',
+                            850: '#121217',
+                            800: '#18181f',
                         }
                     }
                 }
@@ -38,19 +44,19 @@
         }
     </script>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-obsidian-950 text-white font-sans antialiased min-h-screen flex flex-col selection:bg-amber-400 selection:text-black">
 
     <!-- Top Navigation Header -->
-    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+    <header class="bg-obsidian-900/95 backdrop-blur-md border-b border-amber-500/20 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <!-- Brand -->
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 flex items-center justify-center text-black shadow-md shadow-amber-500/20">
                     <i data-lucide="wallet" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">House Hold Expenses</h1>
-                    <p class="text-xs text-slate-500 mt-0.5 hidden sm:block">Smart Expense &amp; Budget Ledger</p>
+                    <h1 class="text-lg font-bold tracking-tight text-white leading-none">House Hold Expenses</h1>
+                    <p class="text-xs text-amber-400/80 mt-0.5 hidden sm:block">Smart Expense &amp; Budget Ledger</p>
                 </div>
             </div>
 
@@ -58,7 +64,7 @@
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
                 <!-- Google Sign-In / Signed-In Profile Pill -->
                 <div id="google-auth-container" class="flex items-center gap-1.5">
-                    <button id="btn-google-signin" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-indigo-300 transition-colors shadow-2xs">
+                    <button id="btn-google-signin" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold text-white bg-obsidian-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-800 hover:border-amber-400/60 transition-colors shadow-2xs">
                         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
                             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
@@ -69,50 +75,50 @@
                     </button>
 
                     <!-- Signed-In User Chip (Hidden until authenticated) -->
-                    <div id="google-user-chip" class="hidden items-center gap-2 pl-2 pr-1.5 py-1 bg-indigo-50/90 border border-indigo-200/80 rounded-xl">
-                        <img id="google-user-avatar" src="" alt="User" class="w-6 h-6 rounded-full object-cover border border-indigo-200 hidden">
-                        <div id="google-user-initial" class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">G</div>
+                    <div id="google-user-chip" class="hidden items-center gap-2 pl-2 pr-1.5 py-1 bg-amber-500/10 border border-amber-400/40 rounded-xl">
+                        <img id="google-user-avatar" src="" alt="User" class="w-6 h-6 rounded-full object-cover border border-amber-400/50 hidden">
+                        <div id="google-user-initial" class="w-6 h-6 rounded-full bg-amber-400 text-black text-[11px] font-bold flex items-center justify-center">G</div>
                         <div class="hidden md:block leading-tight">
-                            <div id="google-user-name" class="text-xs font-bold text-slate-900 max-w-[110px] truncate">User</div>
-                            <div id="cloud-sync-status-label" class="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                                <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <div id="google-user-name" class="text-xs font-bold text-white max-w-[110px] truncate">User</div>
+                            <div id="cloud-sync-status-label" class="text-[10px] font-semibold text-emerald-400 flex items-center gap-1">
+                                <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                 <span id="cloud-sync-text">Synced to Drive</span>
                             </div>
                         </div>
-                        <button id="btn-sync-now" type="button" title="Sync now with Google Drive" class="p-1.5 text-indigo-700 hover:bg-indigo-100 rounded-lg transition-colors">
+                        <button id="btn-sync-now" type="button" title="Sync now with Google Drive" class="p-1.5 text-amber-400 hover:bg-amber-400/15 rounded-lg transition-colors">
                             <i data-lucide="refresh-cw" id="icon-sync-now" class="w-3.5 h-3.5"></i>
                         </button>
-                        <button id="btn-google-signout" type="button" title="Sign out of Google" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                        <button id="btn-google-signout" type="button" title="Sign out of Google" class="p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors">
                             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
                 </div>
 
                 <!-- Install App (PWA) Button -->
-                <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50/90 border border-emerald-200/80 rounded-xl hover:bg-emerald-100 transition-colors shadow-2xs">
-                    <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
+                <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/40 rounded-xl hover:bg-emerald-900/70 transition-colors shadow-2xs">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
                     <span class="hidden sm:inline">Install App</span>
                 </button>
 
                 <!-- Share & Cloud Setup Button -->
-                <button id="btn-backup-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50/90 border border-indigo-200/80 rounded-xl hover:bg-indigo-100 transition-colors shadow-2xs">
-                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-600"></i>
+                <button id="btn-backup-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-xl hover:bg-amber-900/50 transition-colors shadow-2xs">
+                    <i data-lucide="share-2" class="w-4 h-4 text-amber-400"></i>
                     <span>Share &amp; Cloud Setup</span>
-                    <span id="autosync-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500" title="Auto-Sync Active"></span>
+                    <span id="autosync-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400" title="Auto-Sync Active"></span>
                 </button>
-                <button id="btn-sample-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
+                <button id="btn-sample-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-zinc-200 bg-obsidian-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-800 hover:text-amber-300 transition-colors shadow-2xs">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
                     <span class="hidden md:inline">Sample Data</span>
                 </button>
-                <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs">
-                    <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+                <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-zinc-200 bg-obsidian-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-800 hover:text-white transition-colors shadow-2xs">
+                    <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
                     <span class="hidden lg:inline">Export CSV</span>
                 </button>
-                <button id="btn-clear-expenses" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50/70 border border-amber-200/70 rounded-xl hover:bg-amber-100 transition-colors">
+                <button id="btn-clear-expenses" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl hover:bg-amber-500/20 transition-colors">
                     <i data-lucide="eraser" class="w-4 h-4"></i>
                     <span class="hidden 2xl:inline">Clear Month</span>
                 </button>
-                <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50/70 border border-rose-200/70 rounded-xl hover:bg-rose-100 transition-colors">
+                <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl hover:bg-rose-500/20 transition-colors">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                     <span class="hidden 2xl:inline">Reset All</span>
                 </button>
@@ -124,78 +130,78 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
         <!-- Section 0: Period Navigator Bar (Year & Month Selection + Annual Overview) -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <section class="bg-obsidian-900 rounded-2xl border border-zinc-800 p-4 sm:p-5 shadow-lg">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <!-- Left: Year & Month Controls -->
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <div class="flex items-center gap-2 text-slate-700">
-                        <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <div class="flex items-center gap-2 text-zinc-300">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                             <i data-lucide="calendar-range" class="w-4 h-4"></i>
                         </span>
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 hidden sm:inline">Period:</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400 hidden sm:inline">Period:</span>
                     </div>
 
                     <!-- Previous Period Button -->
-                    <button id="btn-prev-period" type="button" title="Previous Month" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors">
+                    <button id="btn-prev-period" type="button" title="Previous Month" class="p-2 rounded-xl border border-zinc-700/80 bg-obsidian-800 hover:bg-zinc-800 text-zinc-200 hover:text-amber-300 transition-colors">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
 
                     <!-- Year Dropdown + Add Year -->
                     <div class="flex items-center gap-1.5">
                         <div class="relative">
-                            <select id="period-year-select" aria-label="Select Year" class="appearance-none bg-slate-900 text-white text-xs sm:text-sm font-bold py-2 pl-3.5 pr-8 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="period-year-select" aria-label="Select Year" class="appearance-none bg-gradient-to-r from-amber-400 to-yellow-500 text-black text-xs sm:text-sm font-extrabold py-2 pl-3.5 pr-8 rounded-xl cursor-pointer hover:from-amber-300 hover:to-yellow-400 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400">
                                 <!-- Populated dynamically -->
                             </select>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-300 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-black pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                         </div>
-                        <button id="btn-add-year" type="button" title="Add another year (past or future)" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-indigo-600 transition-colors text-xs font-semibold flex items-center gap-1">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <button id="btn-add-year" type="button" title="Add another year (past or future)" class="p-2 rounded-xl border border-zinc-700/80 bg-obsidian-800 hover:bg-zinc-800 text-zinc-300 hover:text-amber-300 transition-colors text-xs font-semibold flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 text-amber-400"></i>
                             <span class="hidden sm:inline">Year</span>
                         </button>
                     </div>
 
                     <!-- Month Dropdown (Jan - Dec + Full Year Overview) -->
                     <div class="relative">
-                        <select id="period-month-select" aria-label="Select Month" class="appearance-none bg-indigo-50 hover:bg-indigo-100/80 text-indigo-900 border border-indigo-200/80 text-xs sm:text-sm font-bold py-2 pl-3.5 pr-9 rounded-xl cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="01">January</option>
-                            <option value="02">February</option>
-                            <option value="03">March</option>
-                            <option value="04">April</option>
-                            <option value="05">May</option>
-                            <option value="06">June</option>
-                            <option value="07">July</option>
-                            <option value="08">August</option>
-                            <option value="09">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                            <option value="ALL">📊 Full Year Overview</option>
+                        <select id="period-month-select" aria-label="Select Month" class="appearance-none bg-obsidian-800 hover:bg-zinc-800 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-bold py-2 pl-3.5 pr-9 rounded-xl cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="01" class="bg-obsidian-900 text-white">January</option>
+                            <option value="02" class="bg-obsidian-900 text-white">February</option>
+                            <option value="03" class="bg-obsidian-900 text-white">March</option>
+                            <option value="04" class="bg-obsidian-900 text-white">April</option>
+                            <option value="05" class="bg-obsidian-900 text-white">May</option>
+                            <option value="06" class="bg-obsidian-900 text-white">June</option>
+                            <option value="07" class="bg-obsidian-900 text-white">July</option>
+                            <option value="08" class="bg-obsidian-900 text-white">August</option>
+                            <option value="09" class="bg-obsidian-900 text-white">September</option>
+                            <option value="10" class="bg-obsidian-900 text-white">October</option>
+                            <option value="11" class="bg-obsidian-900 text-white">November</option>
+                            <option value="12" class="bg-obsidian-900 text-white">December</option>
+                            <option value="ALL" class="bg-obsidian-900 text-amber-300">📊 Full Year Overview</option>
                         </select>
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-indigo-600 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-amber-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                     </div>
 
                     <!-- Next Period Button -->
-                    <button id="btn-next-period" type="button" title="Next Month" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors">
+                    <button id="btn-next-period" type="button" title="Next Month" class="p-2 rounded-xl border border-zinc-700/80 bg-obsidian-800 hover:bg-zinc-800 text-zinc-200 hover:text-amber-300 transition-colors">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
 
                 <!-- Right: Template & Annual Quick Strip -->
-                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-zinc-800">
                     <!-- YTD Summary Pill -->
-                    <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center gap-2 tabular-nums">
-                        <span class="text-slate-500 font-medium" id="ytd-label">2027 Annual Total:</span>
-                        <span class="font-bold text-slate-900" id="ytd-spent-vs-budget">₱0 / ₱0</span>
+                    <div class="px-3 py-1.5 rounded-xl bg-obsidian-800 border border-zinc-700/80 text-xs flex items-center gap-2 tabular-nums">
+                        <span class="text-zinc-400 font-medium" id="ytd-label">2027 Annual Total:</span>
+                        <span class="font-bold text-amber-300" id="ytd-spent-vs-budget">₱0 / ₱0</span>
                     </div>
 
                     <!-- Monthly Template Actions (Shown in Monthly View) -->
                     <div id="monthly-template-actions" class="flex items-center gap-1.5">
-                        <button id="btn-copy-prev-month" type="button" title="Copy budget caps from previous month" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-indigo-600 transition-colors">
-                            <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <button id="btn-copy-prev-month" type="button" title="Copy budget caps from previous month" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-200 bg-obsidian-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-800 hover:text-amber-300 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i>
                             <span>Copy Prev Month</span>
                         </button>
-                        <button id="btn-save-as-template" type="button" title="Save current budget caps as default for new months" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50/70 border border-indigo-200/70 rounded-xl hover:bg-indigo-100 transition-colors">
-                            <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
+                        <button id="btn-save-as-template" type="button" title="Save current budget caps as default for new months" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/40 rounded-xl hover:bg-emerald-900/70 transition-colors">
+                            <i data-lucide="bookmark-check" class="w-3.5 h-3.5 text-emerald-400"></i>
                             <span>Set as Default Template</span>
                         </button>
                     </div>
@@ -203,25 +209,25 @@
             </div>
 
             <!-- Quick 12-Month Strip for Fast Clicking -->
-            <div id="month-pills-strip" class="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-6 sm:grid-cols-13 gap-1.5">
+            <div id="month-pills-strip" class="mt-4 pt-3.5 border-t border-zinc-800/80 grid grid-cols-6 sm:grid-cols-13 gap-1.5">
                 <!-- Populated dynamically with Jan..Dec + Year pills -->
             </div>
         </section>
 
         <!-- Full Year Breakdown View (Shown only when periodMonth === 'ALL') -->
         <section id="annual-overview-section" class="hidden space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+            <div class="bg-obsidian-900 rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-zinc-800">
                     <div>
-                        <h2 id="annual-heading" class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <h2 id="annual-heading" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                                 <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                             </span>
                             2027 Annual Budget &amp; Expense Summary
                         </h2>
-                        <p class="text-xs text-slate-500 mt-1">Click any month below to inspect or log line-item expenses for that month.</p>
+                        <p class="text-xs text-zinc-400 mt-1">Click any month below to inspect or log line-item expenses for that month.</p>
                     </div>
-                    <button id="btn-export-year-csv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl hover:bg-indigo-100 transition-colors self-start sm:self-auto">
+                    <button id="btn-export-year-csv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl hover:bg-amber-500/20 transition-colors self-start sm:self-auto">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                         <span>Export Full Year CSV</span>
                     </button>
@@ -229,29 +235,29 @@
 
                 <!-- Annual 4-Metric Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
-                        <span class="text-xs font-semibold text-indigo-900/70 block mb-1">Total Annual Planned</span>
-                        <div id="annual-metric-planned" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">₱0.00</div>
+                    <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                        <span class="text-xs font-semibold text-amber-300/90 block mb-1">Total Annual Planned</span>
+                        <div id="annual-metric-planned" class="text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums">₱0.00</div>
                     </div>
-                    <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70">
-                        <span class="text-xs font-semibold text-slate-500 block mb-1">Total Annual Spent</span>
-                        <div id="annual-metric-spent" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">₱0.00</div>
+                    <div class="p-4 rounded-xl bg-obsidian-800 border border-zinc-800">
+                        <span class="text-xs font-semibold text-zinc-400 block mb-1">Total Annual Spent</span>
+                        <div id="annual-metric-spent" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">₱0.00</div>
                     </div>
-                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
-                        <span class="text-xs font-semibold text-emerald-800 block mb-1">Annual Net Remaining</span>
-                        <div id="annual-metric-remaining" class="text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums">₱0.00</div>
+                    <div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/35">
+                        <span class="text-xs font-semibold text-emerald-300 block mb-1">Annual Net Remaining</span>
+                        <div id="annual-metric-remaining" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums">₱0.00</div>
                     </div>
-                    <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70">
-                        <span class="text-xs font-semibold text-slate-500 block mb-1">Total Transactions</span>
-                        <div id="annual-metric-tx-count" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0 items</div>
+                    <div class="p-4 rounded-xl bg-obsidian-800 border border-zinc-800">
+                        <span class="text-xs font-semibold text-zinc-400 block mb-1">Total Transactions</span>
+                        <div id="annual-metric-tx-count" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">0 items</div>
                     </div>
                 </div>
 
                 <!-- 12-Month Breakdown Table -->
-                <div class="overflow-x-auto border border-slate-200/80 rounded-xl">
+                <div class="overflow-x-auto border border-zinc-800 rounded-xl">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <tr class="bg-obsidian-800 border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                                 <th class="py-3 pl-4 pr-3">Month</th>
                                 <th class="py-3 px-3 text-right">Planned Budget</th>
                                 <th class="py-3 px-3 text-right">Actual Spent</th>
@@ -260,7 +266,7 @@
                                 <th class="py-3 pl-3 pr-4 text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody id="annual-months-tbody" class="divide-y divide-slate-100 text-sm">
+                        <tbody id="annual-months-tbody" class="divide-y divide-zinc-800/80 text-sm">
                             <!-- Rendered dynamically -->
                         </tbody>
                     </table>
@@ -272,146 +278,177 @@
         <div id="monthly-workspace-container" class="space-y-6">
 
             <!-- Section 1: Master Budget Plan Summary & Real-Time Metrics -->
-            <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+            <section class="bg-obsidian-900 rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-zinc-800">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                                 <i data-lucide="pie-chart" class="w-4 h-4"></i>
                             </span>
-                            <h2 id="master-plan-heading" class="text-base sm:text-lg font-bold text-slate-900">January 2027 — Master Budget Plan</h2>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">
+                            <h2 id="master-plan-heading" class="text-base sm:text-lg font-bold text-white">January 2027 — Master Budget Plan</h2>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                                 Auto-Calculated from Allocations
                             </span>
                         </div>
-                        <p id="allocation-status-note" class="text-xs text-slate-500 mt-1">
-                            Automatically totaled from 4 active budget line items
+                        <p id="allocation-status-note" class="text-xs text-zinc-400 mt-1">
+                            Automatically totaled from 0 active budget line items
                         </p>
                     </div>
 
                     <!-- Currency Selector -->
                     <div class="flex items-center gap-2 self-start sm:self-auto">
-                        <span class="text-xs font-medium text-slate-500">Currency:</span>
+                        <span class="text-xs font-medium text-zinc-400">Currency:</span>
                         <div class="relative">
-                            <select id="currency-select" aria-label="Select Currency" class="appearance-none bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs font-semibold py-2 pl-3.5 pr-8 rounded-xl cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <option value="PHP">₱ PHP</option>
-                                <option value="USD">$ USD</option>
-                                <option value="EUR">€ EUR</option>
-                                <option value="GBP">£ GBP</option>
-                                <option value="JPY">¥ JPY</option>
+                            <select id="currency-select" aria-label="Select Currency" class="appearance-none bg-obsidian-800 hover:bg-zinc-800 text-amber-300 border border-zinc-700/80 text-xs font-semibold py-2 pl-3.5 pr-8 rounded-xl cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                <option value="PHP" class="bg-obsidian-900 text-white">₱ PHP</option>
+                                <option value="USD" class="bg-obsidian-900 text-white">$ USD</option>
+                                <option value="EUR" class="bg-obsidian-900 text-white">€ EUR</option>
+                                <option value="GBP" class="bg-obsidian-900 text-white">£ GBP</option>
+                                <option value="JPY" class="bg-obsidian-900 text-white">¥ JPY</option>
                             </select>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-amber-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                         </div>
                     </div>
                 </div>
 
                 <!-- 4 Key Metrics Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Metric 1: Total Planned Budget -->
-                    <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
-                        <div class="flex items-center justify-between text-indigo-900/70 mb-1.5">
+                    <!-- Metric 1: Total Planned Budget (Gold Theme) -->
+                    <div class="p-4 rounded-xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-obsidian-850 border border-amber-500/35">
+                        <div class="flex items-center justify-between text-amber-300/90 mb-1.5">
                             <span class="text-xs font-semibold">Monthly Planned Budget</span>
-                            <i data-lucide="piggy-bank" class="w-4 h-4 text-indigo-500"></i>
+                            <i data-lucide="piggy-bank" class="w-4 h-4 text-amber-400"></i>
                         </div>
-                        <div id="metric-total-budget" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums truncate">
-                            ₱47,000.00
-                        </div>
-                    </div>
-
-                    <!-- Metric 2: Total Spent -->
-                    <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70">
-                        <div class="flex items-center justify-between text-slate-500 mb-1.5">
-                            <span class="text-xs font-semibold">Monthly Spent</span>
-                            <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div id="metric-total-expenses" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums truncate">
+                        <div id="metric-total-budget" class="text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums truncate">
                             ₱0.00
                         </div>
                     </div>
 
-                    <!-- Metric 3: Total Remaining Budget -->
-                    <div id="remaining-card" class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70 transition-colors duration-300">
+                    <!-- Metric 2: Total Spent (Crisp White & Obsidian) -->
+                    <div class="p-4 rounded-xl bg-obsidian-800 border border-zinc-800">
+                        <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+                            <span class="text-xs font-semibold">Monthly Spent</span>
+                            <i data-lucide="receipt" class="w-4 h-4 text-zinc-400"></i>
+                        </div>
+                        <div id="metric-total-expenses" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums truncate">
+                            ₱0.00
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: Total Remaining Budget (Emerald Green Theme) -->
+                    <div id="remaining-card" class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 transition-colors duration-300">
                         <div class="flex items-center justify-between mb-1.5">
-                            <span id="remaining-label" class="text-xs font-semibold text-emerald-800">Monthly Remaining</span>
-                            <span id="remaining-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                            <span id="remaining-label" class="text-xs font-semibold text-emerald-300">Monthly Remaining</span>
+                            <span id="remaining-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                 On Track
                             </span>
                         </div>
-                        <div id="metric-remaining-budget" class="text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums truncate">
-                            ₱47,000.00
+                        <div id="metric-remaining-budget" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums truncate">
+                            ₱0.00
                         </div>
                     </div>
 
                     <!-- Metric 4: Guardrail Status Overview -->
-                    <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between">
-                        <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                    <div class="p-4 rounded-xl bg-obsidian-800 border border-zinc-800 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-zinc-400 mb-1.5">
                             <span class="text-xs font-semibold">Guardrail Status</span>
-                            <i data-lucide="shield-check" class="w-4 h-4 text-indigo-500"></i>
+                            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
                         </div>
-                        <div id="metric-guardrail-summary" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
-                            4 On Track • 0 Near Limit • 0 Exceeded
+                        <div id="metric-guardrail-summary" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                            0 On Track • 0 Near Limit • 0 Exceeded
                         </div>
                     </div>
                 </div>
 
                 <!-- Animated Overall Budget Utilization Progress Bar -->
-                <div class="mt-5 pt-4 border-t border-slate-100">
+                <div class="mt-5 pt-4 border-t border-zinc-800">
                     <div class="flex items-center justify-between text-xs mb-2">
-                        <span class="font-medium text-slate-600">Monthly Budget Utilization</span>
+                        <span class="font-medium text-zinc-400">Monthly Budget Utilization</span>
                         <div class="flex items-center gap-3 tabular-nums">
-                            <span id="progress-spent-text" class="font-semibold text-slate-800">0% spent</span>
-                            <span class="text-slate-300">•</span>
-                            <span id="progress-left-text" class="font-medium text-slate-500">100% remaining</span>
+                            <span id="progress-spent-text" class="font-semibold text-white">0% spent</span>
+                            <span class="text-zinc-600">•</span>
+                            <span id="progress-left-text" class="font-medium text-emerald-400">100% remaining</span>
                         </div>
                     </div>
-                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5">
-                        <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+                    <div class="w-full h-3 bg-obsidian-800 border border-zinc-800 rounded-full overflow-hidden p-0.5">
+                        <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500 ease-out" style="width: 0%"></div>
                     </div>
                 </div>
             </section>
 
             <!-- Section 2: Budget Allocations & Real-Time Guardrails -->
-            <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <section class="bg-obsidian-900 rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
                     <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                                 <i data-lucide="layers" class="w-4 h-4"></i>
                             </span>
                             Budget Allocations &amp; Real-Time Guardrails
                         </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
+                        <p class="text-xs text-zinc-400 mt-0.5">
                             Set monthly spending caps per line item (Electricity, Groceries, 711 Food Trips, Gas) to monitor limits in real time.
                         </p>
                     </div>
 
                     <!-- Quick Add / Edit Budget Line Item Form -->
-                    <form id="budget-line-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <form id="budget-line-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2 relative">
                         <input type="hidden" id="edit-budget-line-id" value="">
+                        <input type="hidden" id="budget-line-icon-key" value="auto">
+
+                        <!-- Customizable Icon Picker Button -->
+                        <div class="relative">
+                            <button 
+                                type="button" 
+                                id="btn-pick-line-icon" 
+                                title="Choose category icon"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-obsidian-800 hover:bg-zinc-800 border border-zinc-700/80 rounded-xl text-xs font-semibold text-white transition-colors"
+                            >
+                                <span id="selected-line-icon-preview" class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span id="selected-line-icon-label" class="hidden md:inline text-[11px] text-zinc-300">Auto</span>
+                                <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-400"></i>
+                            </button>
+
+                            <!-- Icon Picker Dropdown Popover -->
+                            <div id="line-icon-popover" class="hidden absolute left-0 sm:right-0 sm:left-auto mt-2 w-72 sm:w-80 bg-obsidian-850 rounded-2xl border border-amber-500/30 shadow-2xl p-3 z-40">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Select Line Icon</span>
+                                    <button type="button" id="btn-auto-line-icon" class="text-[11px] font-semibold text-amber-400 hover:text-amber-300">
+                                        Reset to Auto
+                                    </button>
+                                </div>
+                                <div id="line-icon-grid" class="grid grid-cols-3 gap-1.5 max-h-64 overflow-y-auto pr-0.5">
+                                    <!-- Populated dynamically with icon options -->
+                                </div>
+                            </div>
+                        </div>
+
                         <input 
                             type="text" 
                             id="budget-line-name" 
-                            placeholder="New budget line (e.g., Internet)" 
-                            class="w-full sm:w-48 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="New line (e.g., Electricity, Ramen, Dog Food)" 
+                            class="w-full sm:w-52 px-3 py-2 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-xs font-medium text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400"
                             required
                         >
                         <div class="relative w-32 sm:w-36">
-                            <span id="budget-line-currency-symbol" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">₱</span>
+                            <span id="budget-line-currency-symbol" class="absolute left-3 top-1/2 -translate-y-1/2 text-amber-400 font-semibold text-xs">₱</span>
                             <input 
                                 type="number" 
                                 id="budget-line-limit" 
                                 step="0.01" 
                                 min="0" 
                                 placeholder="Limit (0.00)" 
-                                class="w-full pl-7 pr-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+                                class="w-full pl-7 pr-2.5 py-2 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-xs font-semibold text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 tabular-nums"
                                 required
                             >
                         </div>
-                        <button type="submit" id="btn-save-budget-line" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors shrink-0">
+                        <button type="submit" id="btn-save-budget-line" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black text-xs font-bold rounded-xl shadow-xs transition-colors shrink-0">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span>Add Line</span>
                         </button>
-                        <button type="button" id="btn-cancel-budget-line" class="hidden px-2.5 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-100 rounded-xl">
+                        <button type="button" id="btn-cancel-budget-line" class="hidden px-2.5 py-2 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 rounded-xl">
                             Cancel
                         </button>
                     </form>
@@ -430,15 +467,15 @@
                 <div class="lg:col-span-4 space-y-6">
                     
                     <!-- Add / Edit Expense Card -->
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+                    <div class="bg-obsidian-900 rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-lg">
                         <div class="flex items-center justify-between mb-4">
-                            <h2 id="form-heading" class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <h2 id="form-heading" class="text-base font-bold text-white flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
                                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 </span>
                                 Log Expense Deduction
                             </h2>
-                            <button id="btn-cancel-edit" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 underline">
+                            <button id="btn-cancel-edit" type="button" class="hidden text-xs font-medium text-amber-400 hover:text-amber-300 underline">
                                 Cancel Edit
                             </button>
                         </div>
@@ -448,82 +485,82 @@
 
                             <!-- Budget Line Item Selector -->
                             <div>
-                                <label for="expense-budget-line" class="block text-xs font-semibold text-slate-700 mb-1.5">Deduct From Budget Line</label>
+                                <label for="expense-budget-line" class="block text-xs font-semibold text-zinc-300 mb-1.5">Deduct From Budget Line</label>
                                 <div class="relative">
                                     <select 
                                         id="expense-budget-line" 
-                                        class="w-full appearance-none px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer"
+                                        class="w-full appearance-none px-3.5 py-2.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-sm font-medium text-white focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all cursor-pointer"
                                         required
                                     >
                                         <!-- Populated dynamically with budget line items -->
                                     </select>
-                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-amber-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
                                 </div>
                             </div>
 
                             <!-- Item Description -->
                             <div>
-                                <label for="expense-desc" class="block text-xs font-semibold text-slate-700 mb-1.5">Expense Description</label>
+                                <label for="expense-desc" class="block text-xs font-semibold text-zinc-300 mb-1.5">Expense Description</label>
                                 <input 
                                     type="text" 
                                     id="expense-desc" 
                                     placeholder="e.g., Meralco Bill, 711 Snacks, Shell Gas" 
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                    class="w-full px-3.5 py-2.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-sm text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all"
                                     required
                                 >
                             </div>
 
                             <!-- Optional Notes -->
                             <div>
-                                <label for="expense-notes" class="block text-xs font-semibold text-slate-700 mb-1.5">Notes <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                <label for="expense-notes" class="block text-xs font-semibold text-zinc-300 mb-1.5">Notes <span class="text-zinc-500 font-normal">(Optional)</span></label>
                                 <input 
                                     type="text" 
                                     id="expense-notes" 
                                     placeholder="e.g., Receipt #104, receipt note..." 
-                                    class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                    class="w-full px-3.5 py-2 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-xs text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all"
                                 >
                             </div>
 
                             <!-- Amount & Date -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
                                 <div>
-                                    <label for="expense-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount</label>
+                                    <label for="expense-amount" class="block text-xs font-semibold text-zinc-300 mb-1.5">Amount</label>
                                     <div class="relative">
-                                        <span id="expense-currency-symbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">₱</span>
+                                        <span id="expense-currency-symbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 font-semibold text-sm">₱</span>
                                         <input 
                                             type="number" 
                                             id="expense-amount" 
                                             step="0.01" 
                                             min="0.01" 
                                             placeholder="0.00" 
-                                            class="w-full pl-8 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all tabular-nums"
+                                            class="w-full pl-8 pr-3.5 py-2.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-sm font-semibold text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all tabular-nums"
                                             required
                                         >
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label for="expense-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+                                    <label for="expense-date" class="block text-xs font-semibold text-zinc-300 mb-1.5">Date</label>
                                     <input 
                                         type="date" 
                                         id="expense-date" 
-                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                        class="w-full px-3.5 py-2.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-sm text-white [color-scheme:dark] focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all"
                                         required
                                     >
                                 </div>
                             </div>
 
                             <!-- Live Guardrail Impact Preview Box -->
-                            <div id="live-impact-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5 transition-colors">
-                                <div class="flex items-center justify-between text-slate-500">
+                            <div id="live-impact-box" class="p-3.5 rounded-xl bg-obsidian-800 border border-zinc-700/80 text-xs space-y-1.5 transition-colors">
+                                <div class="flex items-center justify-between text-zinc-400">
                                     <span>Current Line Balance:</span>
-                                    <span id="preview-current-bal" class="font-semibold text-slate-800 tabular-nums">₱0.00</span>
+                                    <span id="preview-current-bal" class="font-semibold text-white tabular-nums">₱0.00</span>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <span class="text-slate-600 font-medium">After This Expense:</span>
-                                    <span id="preview-after-bal" class="font-bold text-emerald-600 tabular-nums">₱0.00</span>
+                                    <span class="text-zinc-300 font-medium">After This Expense:</span>
+                                    <span id="preview-after-bal" class="font-bold text-emerald-400 tabular-nums">₱0.00</span>
                                 </div>
-                                <p id="preview-warning-text" class="hidden pt-1 text-[11px] font-medium text-rose-600 flex items-center gap-1">
+                                <p id="preview-warning-text" class="hidden pt-1 text-[11px] font-medium text-rose-400 flex items-center gap-1">
                                     <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Warning: This exceeds your allotted limit for this line item!</span>
                                 </p>
@@ -533,7 +570,7 @@
                             <button 
                                 type="submit" 
                                 id="btn-submit-expense"
-                                class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                                class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 active:from-emerald-600 active:to-emerald-700 text-black font-bold text-sm rounded-xl shadow-md shadow-emerald-950/50 flex items-center justify-center gap-2 transition-all cursor-pointer"
                             >
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                                 <span>Deduct Expense</span>
@@ -543,38 +580,38 @@
                 </div>
 
                 <!-- Right Column (8 Cols): Expense Line Items Ledger & Running Balance -->
-                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="lg:col-span-8 bg-obsidian-900 rounded-2xl border border-zinc-800 shadow-lg overflow-hidden">
                     
                     <!-- Ledger Header & Filter Bar -->
-                    <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="p-5 sm:p-6 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                            <h2 id="ledger-heading" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <h2 id="ledger-heading" class="text-base font-bold text-white flex items-center gap-2">
                                 January 2027 — Transactions Ledger
-                                <span id="items-count-pill" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">0</span>
+                                <span id="items-count-pill" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0</span>
                             </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Shows each deduction, remaining line-item balance, and monthly remaining budget.</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">Shows each deduction, remaining line-item balance, and monthly remaining budget.</p>
                         </div>
 
                         <!-- Budget Line Filter & Search -->
                         <div class="flex items-center gap-2">
                             <div class="relative flex-1 sm:w-44">
-                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                                 <input 
                                     type="text" 
                                     id="search-expenses" 
                                     placeholder="Search items..." 
-                                    class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    class="w-full pl-8 pr-3 py-1.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-xs text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400"
                                 >
                             </div>
                             <div class="relative">
                                 <select 
                                     id="filter-budget-line" 
                                     aria-label="Filter by budget line"
-                                    class="appearance-none pl-3 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer max-w-[160px] truncate"
+                                    class="appearance-none pl-3 pr-7 py-1.5 bg-obsidian-800 border border-zinc-700/80 rounded-xl text-xs font-medium text-zinc-200 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer max-w-[160px] truncate"
                                 >
-                                    <option value="ALL">All Budget Lines</option>
+                                    <option value="ALL" class="bg-obsidian-900 text-white">All Budget Lines</option>
                                 </select>
-                                <i data-lucide="filter" class="w-3 h-3 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                                <i data-lucide="filter" class="w-3 h-3 text-amber-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                             </div>
                         </div>
                     </div>
@@ -583,7 +620,7 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-slate-50/70 border-b border-slate-200/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <tr class="bg-obsidian-800/80 border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                                     <th class="py-3.5 pl-5 pr-3">Expense &amp; Date</th>
                                     <th class="py-3.5 px-3">Budget Line</th>
                                     <th class="py-3.5 px-3 text-right">Deduction</th>
@@ -592,7 +629,7 @@
                                     <th class="py-3.5 pl-3 pr-5 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="expense-table-body" class="divide-y divide-slate-100 text-sm">
+                            <tbody id="expense-table-body" class="divide-y divide-zinc-800/70 text-sm">
                                 <!-- Rows injected dynamically -->
                             </tbody>
                         </table>
@@ -600,21 +637,21 @@
 
                     <!-- Empty State (Shown when no expenses exist for active month) -->
                     <div id="empty-state" class="hidden py-14 px-6 text-center">
-                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-obsidian-800 border border-zinc-800 text-amber-400 flex items-center justify-center mx-auto mb-3">
                             <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
                         </div>
-                        <h3 id="empty-state-title" class="text-sm font-semibold text-slate-900">No expenses deducted for January 2027 yet</h3>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
+                        <h3 id="empty-state-title" class="text-sm font-semibold text-white">No expenses deducted for January 2027 yet</h3>
+                        <p class="text-xs text-zinc-400 max-w-md mx-auto mt-1 leading-relaxed">
                             Your budget line items are ready. Log an expense on the left or switch to another month/year above to view or plan your household budget.
                         </p>
                     </div>
 
                     <!-- Footer Summary Strip inside Table Card -->
-                    <div id="table-footer" class="hidden bg-slate-50/90 border-t border-slate-200/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="text-slate-500">Chronological order (oldest to newest deduction)</span>
+                    <div id="table-footer" class="hidden bg-obsidian-800/90 border-t border-zinc-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="text-zinc-400">Chronological order (oldest to newest deduction)</span>
                         <div class="flex items-center gap-4 tabular-nums">
-                            <span class="text-slate-600">Total Deducted: <strong id="footer-total-deducted" class="text-slate-900">₱0.00</strong></span>
-                            <span class="text-slate-600">Monthly Remaining: <strong id="footer-final-balance" class="text-emerald-600">₱0.00</strong></span>
+                            <span class="text-zinc-300">Total Deducted: <strong id="footer-total-deducted" class="text-white">₱0.00</strong></span>
+                            <span class="text-zinc-300">Monthly Remaining: <strong id="footer-final-balance" class="text-emerald-400">₱0.00</strong></span>
                         </div>
                     </div>
                 </div>
@@ -623,36 +660,36 @@
     </main>
 
     <!-- Share, Cloud Drive Setup & Backup Modal -->
-    <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto">
-        <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 shadow-xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-obsidian-900 rounded-2xl border border-amber-500/30 max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-800">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
                         <i data-lucide="cloud" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Share App, Google Drive Sync &amp; Backups</h3>
-                        <p class="text-xs text-slate-500">Enable Gmail login + automatic Drive sync and share this app with others</p>
+                        <h3 class="text-base font-bold text-white">Share App, Google Drive Sync &amp; Backups</h3>
+                        <p class="text-xs text-zinc-400">Enable Gmail login + automatic Drive sync and share this app with others</p>
                     </div>
                 </div>
-                <button id="btn-close-backup" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+                <button id="btn-close-backup" type="button" class="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- 1. Google Sign-In & Drive Cloud Sync Configuration -->
-            <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-3">
+            <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
-                        <h4 class="text-sm font-bold text-slate-900">1. Google Sign-In &amp; Auto Drive Sync Setup</h4>
+                        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                        <h4 class="text-sm font-bold text-white">1. Google Sign-In &amp; Auto Drive Sync Setup</h4>
                     </div>
-                    <span id="client-id-status-badge" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-800">
+                    <span id="client-id-status-badge" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/20 text-amber-300">
                         Client ID Needed
                     </span>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    Once configured, anyone using this app can click <strong>Sign in with Google</strong> and automatically store their private <code class="px-1 py-0.5 bg-white rounded text-[11px] border border-slate-200">house_hold_expenses_cloud.json</code> file in their own Google Drive.
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    Once configured, anyone using this app can click <strong>Sign in with Google</strong> and automatically store their private <code class="px-1 py-0.5 bg-obsidian-950 text-amber-300 rounded text-[11px] border border-zinc-700">house_hold_expenses_cloud.json</code> file in their own Google Drive.
                 </p>
 
                 <!-- Client ID Input -->
@@ -661,43 +698,43 @@
                         type="text" 
                         id="google-client-id-input" 
                         placeholder="Paste Google OAuth Client ID (e.g., 123456-abc.apps.googleusercontent.com)" 
-                        class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="flex-1 px-3 py-2 bg-obsidian-950 border border-zinc-700 rounded-xl text-xs font-mono text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
                     >
-                    <button id="btn-save-client-id" type="button" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-2xs shrink-0 transition-colors">
+                    <button id="btn-save-client-id" type="button" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black text-xs font-bold rounded-xl shadow-2xs shrink-0 transition-colors">
                         Save Client ID
                     </button>
                 </div>
 
                 <!-- Quick 3-Minute Setup Accordion/Steps -->
-                <details class="text-xs text-slate-600 bg-white/80 rounded-xl border border-indigo-100 p-3">
-                    <summary class="font-semibold text-indigo-800 cursor-pointer select-none">
+                <details class="text-xs text-zinc-300 bg-obsidian-950/80 rounded-xl border border-zinc-800 p-3">
+                    <summary class="font-semibold text-amber-300 cursor-pointer select-none">
                         How to get a free Google OAuth Client ID in 3 minutes (Click to expand)
                     </summary>
-                    <ol class="list-decimal ml-4 mt-2 space-y-1.5 leading-relaxed">
+                    <ol class="list-decimal ml-4 mt-2 space-y-1.5 leading-relaxed text-zinc-300">
                         <li>Go to <strong>console.cloud.google.com</strong> &rarr; Create a new project (e.g., <em>House Hold Expenses</em>).</li>
                         <li>Open <strong>APIs &amp; Services &rarr; Library</strong>, search for <strong>Google Drive API</strong>, and click <strong>Enable</strong>.</li>
-                        <li>Go to <strong>OAuth consent screen</strong> &rarr; Choose <strong>External</strong> &rarr; Fill in App Name &amp; your email &rarr; Add scope <code class="bg-slate-100 px-1 rounded">.../auth/drive.file</code> (and add users under Test Users while in Testing mode, or publish the app).</li>
+                        <li>Go to <strong>OAuth consent screen</strong> &rarr; Choose <strong>External</strong> &rarr; Fill in App Name &amp; your email &rarr; Add scope <code class="bg-obsidian-800 text-amber-300 px-1 rounded">.../auth/drive.file</code> (and publish the app under Audience so any Gmail user can sign in).</li>
                         <li>Go to <strong>Credentials &rarr; Create Credentials &rarr; OAuth client ID &rarr; Web application</strong>.</li>
-                        <li>Under <strong>Authorized JavaScript origins</strong>, add your hosted web app URL (e.g., <code id="current-origin-display" class="bg-slate-100 px-1 rounded font-mono">https://your-app.netlify.app</code>).</li>
-                        <li>Copy the generated <strong>Client ID</strong> and paste it above (or set <code class="bg-slate-100 px-1 rounded">DEFAULT_GOOGLE_CLIENT_ID</code> inside the HTML file before deploying so everyone gets it automatically).</li>
+                        <li>Under <strong>Authorized JavaScript origins</strong>, add your hosted web app URL (e.g., <code id="current-origin-display" class="bg-obsidian-800 text-amber-300 px-1 rounded font-mono">https://your-app.netlify.app</code>).</li>
+                        <li>Copy the generated <strong>Client ID</strong> and paste it above.</li>
                     </ol>
                 </details>
             </div>
 
             <!-- 2. How to Share & Install on Android / iOS / PC -->
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="p-4 rounded-xl bg-obsidian-800 border border-zinc-800 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <i data-lucide="share-2" class="w-4 h-4 text-indigo-600"></i>
-                        <h4 class="text-sm font-bold text-slate-900">2. Share with Friends &amp; Install on Android / iOS / PC</h4>
+                        <i data-lucide="share-2" class="w-4 h-4 text-emerald-400"></i>
+                        <h4 class="text-sm font-bold text-white">2. Share with Friends &amp; Install on Android / iOS / PC</h4>
                     </div>
-                    <button id="btn-copy-app-link" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors self-start sm:self-auto">
-                        <i data-lucide="link" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <button id="btn-copy-app-link" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-obsidian-950 hover:bg-zinc-800 text-white border border-zinc-700 text-xs font-semibold rounded-xl shadow-2xs transition-colors self-start sm:self-auto">
+                        <i data-lucide="link" class="w-3.5 h-3.5 text-amber-400"></i>
                         <span>Copy App Link</span>
                     </button>
                 </div>
-                <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
-                    <li><strong>How to Host &amp; Share:</strong> Save this single HTML file as <code class="bg-white px-1 py-0.5 rounded border border-slate-200">index.html</code> and drag-and-drop it onto <strong>app.netlify.com/drop</strong> (or Vercel / GitHub Pages). Share the resulting <code class="bg-white px-1 py-0.5 rounded border border-slate-200">https://...</code> link with anyone.</li>
+                <ul class="text-xs text-zinc-300 space-y-1.5 leading-relaxed">
+                    <li><strong>How to Host &amp; Share:</strong> Save this single HTML file as <code class="bg-obsidian-950 text-amber-300 px-1 py-0.5 rounded border border-zinc-700">index.html</code> and deploy it on Netlify, Vercel, or GitHub Pages. Share the resulting <code class="bg-obsidian-950 text-amber-300 px-1 py-0.5 rounded border border-zinc-700">https://...</code> link with anyone.</li>
                     <li><strong>Android &amp; PC Desktop App:</strong> Open the link in Chrome or Edge and tap <strong>Install App</strong> in the top bar to install it as a standalone app.</li>
                     <li><strong>iPhone / iPad (iOS):</strong> Open the link in Safari, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong>.</li>
                 </ul>
@@ -705,26 +742,26 @@
 
             <!-- 3. Manual File Backup & Restore (Offline / Local Fallback) -->
             <div class="space-y-2.5">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Offline &amp; Manual File Backups</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">3. Offline &amp; Manual File Backups</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="p-3.5 rounded-xl bg-obsidian-800 border border-zinc-800 flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-xs font-bold text-slate-900">Download Backup (.json)</div>
-                            <div class="text-[11px] text-slate-500">Save all years locally</div>
+                            <div class="text-xs font-bold text-white">Download Backup (.json)</div>
+                            <div class="text-[11px] text-zinc-400">Save all years locally</div>
                         </div>
-                        <button id="btn-download-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors">
+                        <button id="btn-download-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-200 text-black text-xs font-bold rounded-xl shrink-0 transition-colors">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             <span>.JSON</span>
                         </button>
                     </div>
 
-                    <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="p-3.5 rounded-xl bg-obsidian-800 border border-zinc-800 flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-xs font-bold text-slate-900">Restore Backup (.json)</div>
-                            <div class="text-[11px] text-slate-500">Import from Drive/PC</div>
+                            <div class="text-xs font-bold text-white">Restore Backup (.json)</div>
+                            <div class="text-[11px] text-zinc-400">Import from Drive/PC</div>
                         </div>
-                        <label class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold rounded-xl shrink-0 cursor-pointer transition-colors">
-                            <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 bg-obsidian-950 hover:bg-zinc-800 text-white border border-zinc-700 text-xs font-semibold rounded-xl shrink-0 cursor-pointer transition-colors">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i>
                             <span>Import</span>
                             <input type="file" id="input-restore-json" accept=".json,application/json" class="hidden">
                         </label>
@@ -732,23 +769,23 @@
                 </div>
 
                 <!-- Desktop Folder Sync -->
-                <div class="p-3.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
-                        <div class="text-xs font-bold text-slate-900">Desktop Folder Auto-Sync (Chrome/Edge)</div>
-                        <p id="autosync-status-text" class="text-[11px] text-slate-600">
-                            Link a <code class="text-[10px]">household-expenses-backup.json</code> file inside your local Google Drive folder.
+                        <div class="text-xs font-bold text-white">Desktop Folder Auto-Sync (Chrome/Edge)</div>
+                        <p id="autosync-status-text" class="text-[11px] text-zinc-300">
+                            Link a <code class="text-[10px] text-emerald-300">household-expenses-backup.json</code> file inside your local Google Drive folder.
                         </p>
                     </div>
-                    <button id="btn-link-autosync" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors">
+                    <button id="btn-link-autosync" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold rounded-xl shrink-0 transition-colors">
                         <i data-lucide="folder-sync" class="w-3.5 h-3.5"></i>
                         <span id="btn-link-autosync-label">Link File</span>
                     </button>
                 </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <div class="pt-2 border-t border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400">
                 <span id="last-backup-label">Last manual backup: Never</span>
-                <button id="btn-done-backup" type="button" class="px-4 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">
+                <button id="btn-done-backup" type="button" class="px-4 py-1.5 text-xs font-semibold text-white bg-zinc-800 hover:bg-zinc-700 rounded-xl">
                     Done
                 </button>
             </div>
@@ -756,27 +793,27 @@
     </div>
 
     <!-- PWA Install Instructions Modal (iOS / Manual Install Guide) -->
-    <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+    <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-obsidian-900 rounded-2xl border border-emerald-500/35 max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Install House Hold Expenses</h3>
-                        <p class="text-xs text-slate-500">Add to your Home Screen or Desktop</p>
+                        <h3 class="text-base font-bold text-white">Install House Hold Expenses</h3>
+                        <p class="text-xs text-zinc-400">Add to your Home Screen or Desktop</p>
                     </div>
                 </div>
-                <button id="btn-close-install" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+                <button id="btn-close-install" type="button" class="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div id="install-instructions-body" class="text-xs text-slate-600 space-y-2.5 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div id="install-instructions-body" class="text-xs text-zinc-300 space-y-2.5 leading-relaxed bg-obsidian-800 p-4 rounded-xl border border-zinc-800">
                 <!-- Populated dynamically based on platform -->
             </div>
             <div class="flex justify-end">
-                <button id="btn-done-install" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">
+                <button id="btn-done-install" type="button" class="px-4 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 rounded-xl">
                     Got It
                 </button>
             </div>
@@ -784,28 +821,28 @@
     </div>
 
     <!-- Custom Confirmation / Add Year Modal -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs transition-opacity">
-        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl">
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs transition-opacity">
+        <div class="bg-obsidian-900 rounded-2xl border border-zinc-800 max-w-md w-full p-6 shadow-2xl">
             <div class="flex items-start gap-3.5">
-                <div id="modal-icon-box" class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <div id="modal-icon-box" class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
                     <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                 </div>
                 <div class="flex-1">
-                    <h3 id="modal-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
-                    <p id="modal-message" class="text-sm text-slate-500 mt-1 leading-relaxed">
+                    <h3 id="modal-title" class="text-base font-bold text-white">Confirm Action</h3>
+                    <p id="modal-message" class="text-sm text-zinc-400 mt-1 leading-relaxed">
                         Are you sure you want to proceed?
                     </p>
                     <!-- Optional Input inside Modal (used for Adding a Custom Year) -->
                     <div id="modal-input-wrapper" class="hidden mt-3">
-                        <input type="number" id="modal-year-input" min="2000" max="2100" placeholder="e.g., 2023 or 2031" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="number" id="modal-year-input" min="2000" max="2100" placeholder="e.g., 2023 or 2031" class="w-full px-3.5 py-2 bg-obsidian-800 border border-zinc-700 rounded-xl text-sm font-semibold text-white placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:ring-2 focus:ring-amber-400">
                     </div>
                 </div>
             </div>
             <div class="mt-6 flex items-center justify-end gap-2.5">
-                <button id="modal-cancel" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
+                <button id="modal-cancel" type="button" class="px-4 py-2 text-sm font-medium text-zinc-300 bg-obsidian-800 border border-zinc-700 rounded-xl hover:bg-zinc-800 hover:text-white transition-colors">
                     Cancel
                 </button>
-                <button id="modal-confirm" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors">
+                <button id="modal-confirm" type="button" class="px-4 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow-xs transition-colors">
                     Confirm
                 </button>
             </div>
@@ -814,7 +851,7 @@
 
     <!-- Toast Notification Banner -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+        <div class="bg-obsidian-850 border border-amber-500/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
             <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
             <span id="toast-message">Action completed</span>
         </div>
@@ -858,14 +895,61 @@
             ];
 
             const PALETTE_STYLES = [
-                { icon: 'zap', iconBg: 'bg-amber-100 text-amber-700', badgeBg: 'bg-amber-50', badgeText: 'text-amber-800', badgeBorder: 'border-amber-200/80' },
-                { icon: 'shopping-cart', iconBg: 'bg-emerald-100 text-emerald-700', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-800', badgeBorder: 'border-emerald-200/80' },
-                { icon: 'coffee', iconBg: 'bg-orange-100 text-orange-700', badgeBg: 'bg-orange-50', badgeText: 'text-orange-800', badgeBorder: 'border-orange-200/80' },
-                { icon: 'fuel', iconBg: 'bg-sky-100 text-sky-700', badgeBg: 'bg-sky-50', badgeText: 'text-sky-800', badgeBorder: 'border-sky-200/80' },
-                { icon: 'home', iconBg: 'bg-indigo-100 text-indigo-700', badgeBg: 'bg-indigo-50', badgeText: 'text-indigo-800', badgeBorder: 'border-indigo-200/80' },
-                { icon: 'wifi', iconBg: 'bg-purple-100 text-purple-700', badgeBg: 'bg-purple-50', badgeText: 'text-purple-800', badgeBorder: 'border-purple-200/80' },
-                { icon: 'layers', iconBg: 'bg-slate-100 text-slate-700', badgeBg: 'bg-slate-100', badgeText: 'text-slate-700', badgeBorder: 'border-slate-200/80' }
+                { icon: 'zap', iconBg: 'bg-amber-500/20 text-amber-300 border border-amber-500/30', badgeBg: 'bg-amber-500/15', badgeText: 'text-amber-300', badgeBorder: 'border-amber-500/30' },
+                { icon: 'shopping-cart', iconBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30', badgeBg: 'bg-emerald-500/15', badgeText: 'text-emerald-300', badgeBorder: 'border-emerald-500/30' },
+                { icon: 'coffee', iconBg: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30', badgeBg: 'bg-yellow-500/15', badgeText: 'text-yellow-300', badgeBorder: 'border-yellow-500/30' },
+                { icon: 'fuel', iconBg: 'bg-teal-500/20 text-teal-300 border border-teal-500/30', badgeBg: 'bg-teal-500/15', badgeText: 'text-teal-300', badgeBorder: 'border-teal-500/30' },
+                { icon: 'home', iconBg: 'bg-white/15 text-white border border-white/25', badgeBg: 'bg-white/10', badgeText: 'text-white', badgeBorder: 'border-white/25' },
+                { icon: 'wifi', iconBg: 'bg-lime-500/20 text-lime-300 border border-lime-500/30', badgeBg: 'bg-lime-500/15', badgeText: 'text-lime-300', badgeBorder: 'border-lime-500/30' },
+                { icon: 'layers', iconBg: 'bg-zinc-800 text-zinc-200 border border-zinc-700', badgeBg: 'bg-zinc-800', badgeText: 'text-zinc-200', badgeBorder: 'border-zinc-700' }
             ];
+
+            const ICON_CATALOG = [
+                { key: 'electricity', label: 'Electricity', icon: 'zap', keywords: ['electric', 'electricity', 'meralco', 'power', 'kwh'], iconBg: 'bg-amber-500/20 text-amber-300 border border-amber-500/30', badgeBg: 'bg-amber-500/15', badgeText: 'text-amber-300', badgeBorder: 'border-amber-500/30' },
+                { key: 'water', label: 'Water', icon: 'droplets', keywords: ['water', 'maynilad', 'manila water', 'h2o', 'aqua'], iconBg: 'bg-teal-500/20 text-teal-300 border border-teal-500/30', badgeBg: 'bg-teal-500/15', badgeText: 'text-teal-300', badgeBorder: 'border-teal-500/30' },
+                { key: 'gas', label: 'Gas / Fuel', icon: 'fuel', keywords: ['gas', 'fuel', 'petrol', 'gasoline', 'diesel', 'shell', 'petron', 'caltex'], iconBg: 'bg-amber-500/20 text-amber-300 border border-amber-500/30', badgeBg: 'bg-amber-500/15', badgeText: 'text-amber-300', badgeBorder: 'border-amber-500/30' },
+                { key: 'transportation', label: 'Transport', icon: 'car', keywords: ['transport', 'transportation', 'commute', 'grab', 'taxi', 'mrt', 'lrt', 'bus', 'toll', 'parking'], iconBg: 'bg-white/15 text-white border border-white/25', badgeBg: 'bg-white/10', badgeText: 'text-white', badgeBorder: 'border-white/25' },
+                { key: 'lpg', label: 'Gas (LPG)', icon: 'flame', keywords: ['lpg', 'tank', 'cooking gas', 'solane', 'gasul', 'stove'], iconBg: 'bg-orange-500/20 text-orange-300 border border-orange-500/30', badgeBg: 'bg-orange-500/15', badgeText: 'text-orange-300', badgeBorder: 'border-orange-500/30' },
+                { key: 'groceries', label: 'Groceries', icon: 'shopping-cart', keywords: ['grocery', 'groceries', 'supermarket', 'palengke', 'market', 'pantry'], iconBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30', badgeBg: 'bg-emerald-500/15', badgeText: 'text-emerald-300', badgeBorder: 'border-emerald-500/30' },
+                { key: 'food', label: 'Food & Dining', icon: 'utensils', keywords: ['food', 'meal', 'lunch', 'dinner', 'breakfast', 'restaurant', 'dining', 'eat'], iconBg: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30', badgeBg: 'bg-yellow-500/15', badgeText: 'text-yellow-300', badgeBorder: 'border-yellow-500/30' },
+                { key: 'convenience', label: 'Conv. Store', icon: 'store', keywords: ['convenience', '711', '7-11', '7-eleven', 'ministop', 'uncle john', 'alfamart', 'lawson', 'store'], iconBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30', badgeBg: 'bg-emerald-500/15', badgeText: 'text-emerald-300', badgeBorder: 'border-emerald-500/30' },
+                { key: 'coffee', label: 'Coffee', icon: 'coffee', keywords: ['coffee', 'cafe', 'starbucks', 'espresso', 'latte', 'tea', 'milk tea'], iconBg: 'bg-amber-500/20 text-amber-300 border border-amber-500/30', badgeBg: 'bg-amber-500/15', badgeText: 'text-amber-300', badgeBorder: 'border-amber-500/30' },
+                { key: 'ramen', label: 'Ramen / Noodles', icon: 'soup', keywords: ['ramen', 'noodle', 'noodles', 'soup', 'pho', 'mami', 'batchoy', 'hotpot'], iconBg: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30', badgeBg: 'bg-yellow-500/15', badgeText: 'text-yellow-300', badgeBorder: 'border-yellow-500/30' },
+                { key: 'dog_food', label: 'Dog Food / Pets', icon: 'paw-print', keywords: ['dog', 'dog food', 'pet', 'pets', 'cat', 'puppy', 'kibble', 'vet'], iconBg: 'bg-lime-500/20 text-lime-300 border border-lime-500/30', badgeBg: 'bg-lime-500/15', badgeText: 'text-lime-300', badgeBorder: 'border-lime-500/30' },
+                { key: 'home', label: 'Home / Rent', icon: 'home', keywords: ['home', 'rent', 'house', 'condo', 'assoc', 'dues', 'mortgage'], iconBg: 'bg-white/15 text-white border border-white/25', badgeBg: 'bg-white/10', badgeText: 'text-white', badgeBorder: 'border-white/25' },
+                { key: 'internet', label: 'Internet / WiFi', icon: 'wifi', keywords: ['internet', 'wifi', 'fiber', 'pldt', 'globe', 'converge', 'load', 'data'], iconBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30', badgeBg: 'bg-emerald-500/15', badgeText: 'text-emerald-300', badgeBorder: 'border-emerald-500/30' },
+                { key: 'general', label: 'General', icon: 'layers', keywords: [], iconBg: 'bg-zinc-800 text-zinc-200 border border-zinc-700', badgeBg: 'bg-zinc-800', badgeText: 'text-zinc-200', badgeBorder: 'border-zinc-700' }
+            ];
+
+            function detectIconKeyFromName(name) {
+                const lower = (name || '').toLowerCase().trim();
+                if (!lower) return 'general';
+                // Check LPG explicitly before generic gas so "Gas (LPG)" matches LPG
+                if (lower.includes('lpg') || lower.includes('gasul') || lower.includes('solane') || lower.includes('cooking gas')) {
+                    return 'lpg';
+                }
+                for (const item of ICON_CATALOG) {
+                    if (item.keywords.some(kw => lower.includes(kw))) {
+                        return item.key;
+                    }
+                }
+                return 'general';
+            }
+
+            function resolveLineStyle(line, fallbackIdx = 0) {
+                if (line && line.iconKey) {
+                    const found = ICON_CATALOG.find(item => item.key === line.iconKey);
+                    if (found) return found;
+                }
+                if (line && line.name) {
+                    const autoKey = detectIconKeyFromName(line.name);
+                    if (autoKey !== 'general') {
+                        const foundAuto = ICON_CATALOG.find(item => item.key === autoKey);
+                        if (foundAuto) return foundAuto;
+                    }
+                }
+                return PALETTE_STYLES[(typeof line?.styleIdx === 'number' ? line.styleIdx : fallbackIdx) % PALETTE_STYLES.length];
+            }
 
             function getDefaultBudgetLines() {
                 return [];
@@ -967,6 +1051,13 @@
                 // Budget Allocations
                 budgetLineForm: document.getElementById('budget-line-form'),
                 editBudgetLineId: document.getElementById('edit-budget-line-id'),
+                budgetLineIconKey: document.getElementById('budget-line-icon-key'),
+                btnPickLineIcon: document.getElementById('btn-pick-line-icon'),
+                selectedLineIconPreview: document.getElementById('selected-line-icon-preview'),
+                selectedLineIconLabel: document.getElementById('selected-line-icon-label'),
+                lineIconPopover: document.getElementById('line-icon-popover'),
+                btnAutoLineIcon: document.getElementById('btn-auto-line-icon'),
+                lineIconGrid: document.getElementById('line-icon-grid'),
                 budgetLineName: document.getElementById('budget-line-name'),
                 budgetLineCurrencySymbol: document.getElementById('budget-line-currency-symbol'),
                 budgetLineLimit: document.getElementById('budget-line-limit'),
@@ -1085,6 +1176,7 @@
                     id: l.id,
                     name: l.name,
                     limit: Number(l.limit) || 0,
+                    iconKey: l.iconKey || detectIconKeyFromName(l.name),
                     styleIdx: typeof l.styleIdx === 'number' ? l.styleIdx : 0
                 }));
             }
@@ -1137,7 +1229,7 @@
             // --- PWA Manifest & Dynamic Icon Generation ---
             function setupPWAManifestAndIcons() {
                 try {
-                    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><path d="M136 184c0-22.1 17.9-40 40-40h168c13.3 0 24 10.7 24 24v24h16c17.7 0 32 14.3 32 32v112c0 17.7-14.3 32-32 32H176c-22.1 0-40-17.9-40-40V184zm232 64c-13.3 0-24 10.7-24 24s10.7 24 24 24h24v-48h-24z" fill="#ffffff"/></svg>`;
+                    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#09090b"/><rect x="16" y="16" width="480" height="480" rx="100" fill="none" stroke="#f59e0b" stroke-width="16"/><path d="M136 184c0-22.1 17.9-40 40-40h168c13.3 0 24 10.7 24 24v24h16c17.7 0 32 14.3 32 32v112c0 17.7-14.3 32-32 32H176c-22.1 0-40-17.9-40-40V184zm232 64c-13.3 0-24 10.7-24 24s10.7 24 24 24h24v-48h-24z" fill="#fbbf24"/></svg>`;
                     const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
                     const appleLink = document.getElementById('apple-touch-icon-link');
                     if (appleLink) appleLink.href = iconUrl;
@@ -1148,8 +1240,8 @@
                         description: 'Monthly and yearly household expense & budget guardrail tracker with Google Drive sync.',
                         start_url: window.location.href.split('#')[0],
                         display: 'standalone',
-                        background_color: '#f8fafc',
-                        theme_color: '#4f46e5',
+                        background_color: '#060608',
+                        theme_color: '#09090b',
                         icons: [
                             { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
                             { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
@@ -1256,10 +1348,10 @@
                 if (el.clientIdStatusBadge) {
                     if (clientId) {
                         el.clientIdStatusBadge.textContent = 'Configured';
-                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-800';
+                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                     } else {
                         el.clientIdStatusBadge.textContent = 'Client ID Needed';
-                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-100 text-amber-800';
+                        el.clientIdStatusBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
                     }
                 }
 
@@ -1450,7 +1542,7 @@
                     if (spent > limit) status = 'exceeded';
                     else if (limit > 0 && pct >= 80) status = 'near';
 
-                    const style = PALETTE_STYLES[(typeof line.styleIdx === 'number' ? line.styleIdx : idx) % PALETTE_STYLES.length];
+                    const style = resolveLineStyle(line, idx);
                     return { ...line, limit, spent, remaining, pct, status, style };
                 });
 
@@ -1503,20 +1595,20 @@
                     const p = state.periods[getPeriodKey(state.activeYear, m.num)];
                     const hasActivity = p && ((p.expenses && p.expenses.length > 0) || (p.budgetLines && p.budgetLines.length > 0));
                     return `
-                        <button type="button" data-pill-month="${m.num}" class="relative py-1.5 px-1 rounded-xl text-xs font-semibold transition-all text-center ${
+                        <button type="button" data-pill-month="${m.num}" class="relative py-1.5 px-1 rounded-xl text-xs font-bold transition-all text-center ${
                             isActive
-                                ? 'bg-indigo-600 text-white shadow-2xs'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
+                                ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black shadow-sm shadow-amber-500/20'
+                                : 'bg-obsidian-800 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800'
                         }">
                             ${m.short}
-                            ${hasActivity && !isActive ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-400"></span>' : ''}
+                            ${hasActivity && !isActive ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}
                         </button>
                     `;
                 }).join('') + `
                     <button type="button" data-pill-month="ALL" class="py-1.5 px-1.5 rounded-xl text-xs font-bold transition-all text-center ${
                         state.activeMonth === 'ALL'
-                            ? 'bg-slate-900 text-white shadow-2xs'
-                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70'
+                            ? 'bg-emerald-400 text-black shadow-sm shadow-emerald-500/20'
+                            : 'bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/35'
                     }">
                         Year
                     </button>
@@ -1526,7 +1618,7 @@
 
             function renderAnnualOverview() {
                 el.annualHeading.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                     </span>
                     ${escapeHTML(state.activeYear)} Annual Budget &amp; Expense Summary
@@ -1543,28 +1635,28 @@
                     yearTxCount += stats.txCount;
 
                     const pct = stats.totalPlanned > 0 ? Math.min(100, Math.round((stats.totalSpent / stats.totalPlanned) * 100)) : 0;
-                    const barColor = stats.totalRemaining < 0 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
-                    const remClass = stats.totalRemaining < 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
+                    const barColor = stats.totalRemaining < 0 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-400' : 'bg-emerald-400');
+                    const remClass = stats.totalRemaining < 0 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
 
                     return `
-                        <tr class="hover:bg-slate-50/90 transition-colors cursor-pointer" data-open-month="${m.num}">
-                            <td class="py-3.5 pl-4 pr-3 font-bold text-slate-900">
+                        <tr class="hover:bg-obsidian-800/80 transition-colors cursor-pointer" data-open-month="${m.num}">
+                            <td class="py-3.5 pl-4 pr-3 font-bold text-white">
                                 ${m.full} ${escapeHTML(state.activeYear)}
-                                <span class="ml-1.5 text-[11px] font-normal text-slate-400">(${stats.txCount} items)</span>
+                                <span class="ml-1.5 text-[11px] font-normal text-zinc-400">(${stats.txCount} items)</span>
                             </td>
-                            <td class="py-3.5 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatMoney(stats.totalPlanned)}</td>
-                            <td class="py-3.5 px-3 text-right font-semibold text-slate-900 tabular-nums">${formatMoney(stats.totalSpent)}</td>
+                            <td class="py-3.5 px-3 text-right font-semibold text-amber-300 tabular-nums">${formatMoney(stats.totalPlanned)}</td>
+                            <td class="py-3.5 px-3 text-right font-semibold text-white tabular-nums">${formatMoney(stats.totalSpent)}</td>
                             <td class="py-3.5 px-3 text-right tabular-nums ${remClass}">${formatMoney(stats.totalRemaining)}</td>
                             <td class="py-3.5 px-3 w-40">
                                 <div class="flex items-center gap-2">
-                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="flex-1 h-2 bg-obsidian-800 border border-zinc-800 rounded-full overflow-hidden">
                                         <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
                                     </div>
-                                    <span class="text-[11px] font-semibold text-slate-500 w-8 text-right tabular-nums">${pct}%</span>
+                                    <span class="text-[11px] font-semibold text-zinc-400 w-8 text-right tabular-nums">${pct}%</span>
                                 </div>
                             </td>
                             <td class="py-3.5 pl-3 pr-4 text-right">
-                                <button type="button" data-open-month="${m.num}" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                                <button type="button" data-open-month="${m.num}" class="px-2.5 py-1 text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 rounded-lg transition-colors">
                                     Open
                                 </button>
                             </td>
@@ -1576,7 +1668,7 @@
                 el.annualMetricPlanned.textContent = formatMoney(yearPlanned);
                 el.annualMetricSpent.textContent = formatMoney(yearSpent);
                 el.annualMetricRemaining.textContent = formatMoney(yearRemaining);
-                el.annualMetricRemaining.className = `text-xl sm:text-2xl font-extrabold tabular-nums ${yearRemaining < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+                el.annualMetricRemaining.className = `text-xl sm:text-2xl font-extrabold tabular-nums ${yearRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
                 el.annualMetricTxCount.textContent = `${yearTxCount} ${yearTxCount === 1 ? 'item' : 'items'}`;
                 el.annualMonthsTbody.innerHTML = rowsHtml;
             }
@@ -1584,8 +1676,8 @@
             function renderBudgetLinesGrid(lineStats) {
                 if (lineStats.length === 0) {
                     el.budgetLinesGrid.innerHTML = `
-                        <div class="col-span-full py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                            No budget line items set up yet. Add your first line item above (e.g., Electricity, Groceries) or click <strong>Sample Data</strong> in the header to test with examples.
+                        <div class="col-span-full py-8 text-center text-xs text-zinc-400 bg-obsidian-800/70 rounded-xl border border-dashed border-zinc-700">
+                            No budget line items set up yet. Add your first line item above (e.g., Electricity, Groceries) or click <strong class="text-amber-300">Sample Data</strong> in the header to test with examples.
                         </div>
                     `;
                     return;
@@ -1593,40 +1685,40 @@
 
                 el.budgetLinesGrid.innerHTML = lineStats.map(line => {
                     const clampedPct = Math.min(100, Math.max(0, line.pct));
-                    let badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-100 text-emerald-700">On Track</span>`;
-                    let barColor = 'bg-emerald-500';
-                    let cardBorder = 'border-slate-200/80';
-                    let remColor = 'text-emerald-700';
+                    let badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">On Track</span>`;
+                    let barColor = 'bg-emerald-400';
+                    let cardBorder = 'border-zinc-800 hover:border-amber-500/40';
+                    let remColor = 'text-emerald-400';
 
                     if (line.status === 'exceeded') {
-                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-rose-100 text-rose-700">Exceeded</span>`;
+                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35">Exceeded</span>`;
                         barColor = 'bg-rose-500';
-                        cardBorder = 'border-rose-300 bg-rose-50/20';
-                        remColor = 'text-rose-600';
+                        cardBorder = 'border-rose-500/45 bg-rose-950/20';
+                        remColor = 'text-rose-400';
                     } else if (line.status === 'near') {
-                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800">Near Limit</span>`;
-                        barColor = 'bg-amber-500';
-                        cardBorder = 'border-amber-300 bg-amber-50/20';
-                        remColor = 'text-amber-700';
+                        badgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">Near Limit</span>`;
+                        barColor = 'bg-amber-400';
+                        cardBorder = 'border-amber-500/45 bg-amber-950/15';
+                        remColor = 'text-amber-300';
                     }
 
                     return `
-                        <div class="p-4 rounded-xl border ${cardBorder} bg-white shadow-2xs flex flex-col justify-between gap-3 transition-all">
+                        <div class="p-4 rounded-xl border ${cardBorder} bg-obsidian-800/90 shadow-md flex flex-col justify-between gap-3 transition-all">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <span class="w-8 h-8 rounded-lg ${line.style.iconBg} flex items-center justify-center shrink-0">
                                         <i data-lucide="${line.style.icon}" class="w-4 h-4"></i>
                                     </span>
                                     <div class="min-w-0">
-                                        <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHTML(line.name)}">${escapeHTML(line.name)}</h3>
-                                        <p class="text-[11px] text-slate-500 tabular-nums">Cap: ${formatMoney(line.limit)}</p>
+                                        <h3 class="text-sm font-bold text-white truncate" title="${escapeHTML(line.name)}">${escapeHTML(line.name)}</h3>
+                                        <p class="text-[11px] text-amber-300/80 tabular-nums">Cap: ${formatMoney(line.limit)}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" data-edit-line="${escapeHTML(line.id)}" title="Edit budget line" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                    <button type="button" data-edit-line="${escapeHTML(line.id)}" title="Edit budget line" class="p-1.5 text-zinc-400 hover:text-amber-300 hover:bg-amber-500/15 rounded-lg transition-colors">
                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                     </button>
-                                    <button type="button" data-delete-line="${escapeHTML(line.id)}" title="Delete budget line" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                    <button type="button" data-delete-line="${escapeHTML(line.id)}" title="Delete budget line" class="p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg transition-colors">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </div>
@@ -1634,14 +1726,14 @@
 
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between text-xs tabular-nums">
-                                    <span class="text-slate-500">Spent: <strong class="text-slate-800">${formatMoney(line.spent)}</strong></span>
+                                    <span class="text-zinc-400">Spent: <strong class="text-white">${formatMoney(line.spent)}</strong></span>
                                     ${badgeHtml}
                                 </div>
-                                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden">
                                     <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${clampedPct}%"></div>
                                 </div>
                                 <div class="flex items-center justify-between text-xs pt-0.5 tabular-nums">
-                                    <span class="text-slate-500">${Math.round(line.pct)}% used</span>
+                                    <span class="text-zinc-400">${Math.round(line.pct)}% used</span>
                                     <span class="font-bold ${remColor}">
                                         ${line.remaining < 0 ? 'Over by ' + formatMoney(Math.abs(line.remaining)) : formatMoney(line.remaining) + ' left'}
                                     </span>
@@ -1700,13 +1792,13 @@
                 el.previewAfterBal.textContent = formatMoney(afterRemaining);
 
                 if (afterRemaining < 0) {
-                    el.previewAfterBal.className = 'font-bold text-rose-600 tabular-nums';
+                    el.previewAfterBal.className = 'font-bold text-rose-400 tabular-nums';
                     el.previewWarningText.classList.remove('hidden');
-                    el.liveImpactBox.className = 'p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 text-xs space-y-1.5 transition-colors';
+                    el.liveImpactBox.className = 'p-3.5 rounded-xl bg-rose-950/40 border border-rose-500/40 text-xs space-y-1.5 transition-colors';
                 } else {
-                    el.previewAfterBal.className = 'font-bold text-emerald-600 tabular-nums';
+                    el.previewAfterBal.className = 'font-bold text-emerald-400 tabular-nums';
                     el.previewWarningText.classList.add('hidden');
-                    el.liveImpactBox.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5 transition-colors';
+                    el.liveImpactBox.className = 'p-3.5 rounded-xl bg-obsidian-800 border border-zinc-700/80 text-xs space-y-1.5 transition-colors';
                 }
             }
 
@@ -1778,30 +1870,30 @@
                                <i data-lucide="${item.lineObj.style.icon}" class="w-3 h-3"></i>
                                ${escapeHTML(item.lineObj.name)}
                            </span>`
-                        : `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">Unassigned</span>`;
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-zinc-800 text-zinc-300">Unassigned</span>`;
 
-                    const lineLeftClass = item.lineLeftAfter < 0 ? 'text-rose-600 font-bold' : 'text-slate-700 font-semibold';
-                    const monthlyLeftClass = item.monthlyLeftAfter < 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
+                    const lineLeftClass = item.lineLeftAfter < 0 ? 'text-rose-400 font-bold' : 'text-zinc-200 font-semibold';
+                    const monthlyLeftClass = item.monthlyLeftAfter < 0 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
 
                     return `
-                        <tr class="hover:bg-slate-50/80 transition-colors group">
+                        <tr class="hover:bg-obsidian-800/70 transition-colors group">
                             <td class="py-3.5 pl-5 pr-3">
-                                <div class="font-semibold text-slate-900">${escapeHTML(item.description)}</div>
-                                <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <div class="font-semibold text-white">${escapeHTML(item.description)}</div>
+                                <div class="text-[11px] text-zinc-400 mt-0.5 flex flex-wrap items-center gap-1.5">
                                     <span>${formatDate(item.date)}</span>
-                                    ${item.notes ? `<span>•</span><span class="text-slate-500 italic">${escapeHTML(item.notes)}</span>` : ''}
+                                    ${item.notes ? `<span>•</span><span class="text-amber-300/80 italic">${escapeHTML(item.notes)}</span>` : ''}
                                 </div>
                             </td>
                             <td class="py-3.5 px-3">${lineBadge}</td>
-                            <td class="py-3.5 px-3 text-right font-bold text-slate-900 tabular-nums">-${formatMoney(item.amount)}</td>
+                            <td class="py-3.5 px-3 text-right font-bold text-white tabular-nums">-${formatMoney(item.amount)}</td>
                             <td class="py-3.5 px-3 text-right tabular-nums text-xs ${lineLeftClass}">${formatMoney(item.lineLeftAfter)}</td>
                             <td class="py-3.5 px-3 text-right tabular-nums text-xs ${monthlyLeftClass}">${formatMoney(item.monthlyLeftAfter)}</td>
                             <td class="py-3.5 pl-3 pr-5 text-right">
                                 <div class="inline-flex items-center gap-1">
-                                    <button type="button" data-edit-exp="${escapeHTML(item.id)}" title="Edit expense" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                    <button type="button" data-edit-exp="${escapeHTML(item.id)}" title="Edit expense" class="p-1.5 text-zinc-400 hover:text-amber-300 hover:bg-amber-500/15 rounded-lg transition-colors">
                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                     </button>
-                                    <button type="button" data-delete-exp="${escapeHTML(item.id)}" title="Delete expense" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                    <button type="button" data-delete-exp="${escapeHTML(item.id)}" title="Delete expense" class="p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg transition-colors">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </div>
@@ -1814,7 +1906,7 @@
                 const finalMonthlyRemaining = totalPlanned - runningMonthlySpent;
                 el.footerTotalDeducted.textContent = formatMoney(filteredTotal);
                 el.footerFinalBalance.textContent = formatMoney(finalMonthlyRemaining);
-                el.footerFinalBalance.className = finalMonthlyRemaining < 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold';
+                el.footerFinalBalance.className = finalMonthlyRemaining < 0 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
             }
 
             function renderAll() {
@@ -1859,26 +1951,26 @@
                 el.budgetProgressBar.style.width = `${clampedPct}%`;
 
                 if (totalRemaining < 0) {
-                    el.remainingCard.className = 'p-4 rounded-xl bg-rose-50/80 border border-rose-200 transition-colors duration-300';
-                    el.remainingLabel.className = 'text-xs font-semibold text-rose-800';
-                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                    el.remainingCard.className = 'p-4 rounded-xl bg-rose-950/50 border border-rose-500/45 transition-colors duration-300';
+                    el.remainingLabel.className = 'text-xs font-semibold text-rose-300';
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35';
                     el.remainingBadge.textContent = 'Overspent';
-                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-rose-700 tabular-nums truncate';
+                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-rose-400 tabular-nums truncate';
                     el.budgetProgressBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-500 ease-out';
                 } else if (totalPlanned > 0 && pctSpent >= 80) {
-                    el.remainingCard.className = 'p-4 rounded-xl bg-amber-50/80 border border-amber-200 transition-colors duration-300';
-                    el.remainingLabel.className = 'text-xs font-semibold text-amber-800';
-                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                    el.remainingCard.className = 'p-4 rounded-xl bg-amber-950/50 border border-amber-500/45 transition-colors duration-300';
+                    el.remainingLabel.className = 'text-xs font-semibold text-amber-300';
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35';
                     el.remainingBadge.textContent = 'Low Buffer';
-                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-amber-700 tabular-nums truncate';
-                    el.budgetProgressBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-500 ease-out';
+                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums truncate';
+                    el.budgetProgressBar.className = 'h-full rounded-full bg-amber-400 transition-all duration-500 ease-out';
                 } else {
-                    el.remainingCard.className = 'p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70 transition-colors duration-300';
-                    el.remainingLabel.className = 'text-xs font-semibold text-emerald-800';
-                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    el.remainingCard.className = 'p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 transition-colors duration-300';
+                    el.remainingLabel.className = 'text-xs font-semibold text-emerald-300';
+                    el.remainingBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                     el.remainingBadge.textContent = 'On Track';
-                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums truncate';
-                    el.budgetProgressBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out';
+                    el.metricRemainingBudget.className = 'text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums truncate';
+                    el.budgetProgressBar.className = 'h-full rounded-full bg-emerald-400 transition-all duration-500 ease-out';
                 }
 
                 renderBudgetLinesGrid(lineStats);
@@ -1889,13 +1981,54 @@
             }
 
             // --- Form Reset & Edit Helpers ---
+            function renderIconPickerGrid() {
+                if (!el.lineIconGrid) return;
+                const currentKey = el.budgetLineIconKey.value;
+                const resolvedKey = currentKey === 'auto'
+                    ? detectIconKeyFromName(el.budgetLineName.value)
+                    : currentKey;
+
+                el.lineIconGrid.innerHTML = ICON_CATALOG.map(item => {
+                    const isSelected = item.key === resolvedKey;
+                    return `
+                        <button type="button" data-select-icon-key="${escapeHTML(item.key)}" class="flex items-center gap-2 p-2 rounded-xl border text-left transition-all ${
+                            isSelected
+                                ? 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400'
+                                : 'border-zinc-800 hover:bg-zinc-800'
+                        }">
+                            <span class="w-6 h-6 rounded-lg ${item.iconBg} flex items-center justify-center shrink-0">
+                                <i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-semibold text-white truncate">${escapeHTML(item.label)}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            function updateSelectedIconPreview() {
+                if (!el.selectedLineIconPreview) return;
+                const mode = el.budgetLineIconKey.value;
+                const resolvedKey = mode === 'auto'
+                    ? detectIconKeyFromName(el.budgetLineName.value)
+                    : mode;
+                const item = ICON_CATALOG.find(i => i.key === resolvedKey) || ICON_CATALOG[ICON_CATALOG.length - 1];
+
+                el.selectedLineIconPreview.className = `w-5 h-5 rounded-md ${item.iconBg} flex items-center justify-center`;
+                el.selectedLineIconPreview.innerHTML = `<i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>`;
+                el.selectedLineIconLabel.textContent = mode === 'auto' ? 'Auto' : item.label;
+                renderIconPickerGrid();
+                lucide.createIcons();
+            }
+
             function resetBudgetLineForm() {
                 el.editBudgetLineId.value = '';
+                el.budgetLineIconKey.value = 'auto';
                 el.budgetLineName.value = '';
                 el.budgetLineLimit.value = '';
                 el.btnSaveBudgetLine.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Add Line</span>`;
                 el.btnCancelBudgetLine.classList.add('hidden');
-                lucide.createIcons();
+                if (el.lineIconPopover) el.lineIconPopover.classList.add('hidden');
+                updateSelectedIconPreview();
             }
 
             function resetExpenseForm() {
@@ -1905,7 +2038,7 @@
                 el.expenseAmount.value = '';
                 el.expenseDate.value = getDefaultDateForActivePeriod();
                 el.formHeading.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     </span>
                     Log Expense Deduction
@@ -1926,14 +2059,14 @@
                 if (options.showYearInput) {
                     el.modalInputWrapper.classList.remove('hidden');
                     el.modalYearInput.value = '';
-                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0';
+                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0';
                     el.modalIconBox.innerHTML = `<i data-lucide="calendar-plus" class="w-5 h-5"></i>`;
-                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors';
+                    el.modalConfirm.className = 'px-4 py-2 text-sm font-bold text-black bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 rounded-xl shadow-xs transition-colors';
                 } else {
                     el.modalInputWrapper.classList.add('hidden');
-                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0';
+                    el.modalIconBox.className = 'w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0';
                     el.modalIconBox.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5"></i>`;
-                    el.modalConfirm.className = 'px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors';
+                    el.modalConfirm.className = 'px-4 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow-xs transition-colors';
                 }
 
                 el.confirmModal.classList.remove('hidden');
@@ -2049,19 +2182,20 @@
                 }
 
                 const applyCopy = () => {
-                    const current = ensurePeriodExists(state.activeYear, month);
-                    current.budgetLines = cloneLines(prevPeriod.budgetLines);
+                    const target = ensurePeriodExists(state.activeYear, month);
+                    target.budgetLines = cloneLines(prevPeriod.budgetLines);
+                    resetBudgetLineForm();
                     saveState();
                     renderAll();
                     showToast(`Copied budget caps from ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}`);
                 };
 
-                const current = ensurePeriodExists(state.activeYear, month);
-                if (current.budgetLines.length > 0) {
+                const currentPeriod = ensurePeriodExists(state.activeYear, month);
+                if (currentPeriod.budgetLines.length > 0) {
                     openConfirmModal(
-                        'Replace Current Month Caps?',
-                        `Overwrite ${getMonthMeta(month).full} ${state.activeYear} budget caps with those from ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}?`,
-                        'Copy Caps',
+                        'Overwrite Current Month Caps?',
+                        `Replace ${getMonthMeta(month).full} ${state.activeYear}'s budget lines with the ones from ${getMonthMeta(String(prevM).padStart(2, '0')).full} ${prevY}?`,
+                        'Copy & Replace',
                         applyCopy
                     );
                 } else {
@@ -2069,19 +2203,50 @@
                 }
             });
 
-            // Save Current Month Caps as Default Template
+            // Save Current Month Budget Caps as Default Template
             el.btnSaveAsTemplate.addEventListener('click', () => {
                 const period = getActivePeriod();
-                if (!period.budgetLines || period.budgetLines.length === 0) {
-                    showToast('Add at least one budget line item before saving a template.', true);
-                    return;
-                }
                 state.defaultTemplateLines = cloneLines(period.budgetLines);
                 saveState();
-                showToast('Saved current budget lines as default template for new months!');
+                showToast('Saved current budget caps as the default template for new months!');
             });
 
-            // Add / Edit Budget Line Item
+            // Add / Edit Budget Line Item & Icon Picker Interactions
+            el.btnPickLineIcon.addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderIconPickerGrid();
+                el.lineIconPopover.classList.toggle('hidden');
+                lucide.createIcons();
+            });
+
+            el.btnAutoLineIcon.addEventListener('click', () => {
+                el.budgetLineIconKey.value = 'auto';
+                updateSelectedIconPreview();
+                el.lineIconPopover.classList.add('hidden');
+            });
+
+            el.lineIconGrid.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-select-icon-key]');
+                if (!btn) return;
+                el.budgetLineIconKey.value = btn.getAttribute('data-select-icon-key');
+                updateSelectedIconPreview();
+                el.lineIconPopover.classList.add('hidden');
+            });
+
+            el.budgetLineName.addEventListener('input', () => {
+                if (el.budgetLineIconKey.value === 'auto') {
+                    updateSelectedIconPreview();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (el.lineIconPopover && !el.lineIconPopover.classList.contains('hidden')) {
+                    if (!el.lineIconPopover.contains(e.target) && !el.btnPickLineIcon.contains(e.target)) {
+                        el.lineIconPopover.classList.add('hidden');
+                    }
+                }
+            });
+
             el.budgetLineForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const name = (el.budgetLineName.value || '').trim();
@@ -2091,6 +2256,9 @@
                     return;
                 }
 
+                const chosenIconMode = el.budgetLineIconKey.value;
+                const finalIconKey = chosenIconMode === 'auto' ? detectIconKeyFromName(name) : chosenIconMode;
+
                 const period = getActivePeriod();
                 const editId = el.editBudgetLineId.value;
 
@@ -2099,6 +2267,7 @@
                     if (existing) {
                         existing.name = name;
                         existing.limit = limit;
+                        existing.iconKey = finalIconKey;
                         showToast(`Updated "${name}" cap to ${formatMoney(limit)}`);
                     }
                 } else {
@@ -2106,6 +2275,7 @@
                         id: 'bl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         name,
                         limit,
+                        iconKey: finalIconKey,
                         styleIdx: period.budgetLines.length % PALETTE_STYLES.length
                     };
                     period.budgetLines.push(newLine);
@@ -2130,11 +2300,12 @@
                     const line = period.budgetLines.find(l => l.id === id);
                     if (!line) return;
                     el.editBudgetLineId.value = line.id;
+                    el.budgetLineIconKey.value = line.iconKey || detectIconKeyFromName(line.name);
                     el.budgetLineName.value = line.name;
                     el.budgetLineLimit.value = line.limit;
                     el.btnSaveBudgetLine.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Save</span>`;
                     el.btnCancelBudgetLine.classList.remove('hidden');
-                    lucide.createIcons();
+                    updateSelectedIconPreview();
                     el.budgetLineName.focus();
                     return;
                 }
@@ -2230,7 +2401,7 @@
                     el.expenseDate.value = exp.date;
 
                     el.formHeading.innerHTML = `
-                        <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                         </span>
                         Edit Expense Deduction
@@ -2279,10 +2450,10 @@
 
                 const loadDemo = () => {
                     const sampleLines = [
-                        { id: 'bl_electricity', name: 'Electricity', limit: 20000, styleIdx: 0 },
-                        { id: 'bl_groceries', name: 'Groceries', limit: 17000, styleIdx: 1 },
-                        { id: 'bl_711', name: '711 Food Trips', limit: 3000, styleIdx: 2 },
-                        { id: 'bl_gas', name: 'Gas / Transportation', limit: 7000, styleIdx: 3 }
+                        { id: 'bl_electricity', name: 'Electricity', limit: 20000, iconKey: 'electricity', styleIdx: 0 },
+                        { id: 'bl_groceries', name: 'Groceries', limit: 17000, iconKey: 'groceries', styleIdx: 1 },
+                        { id: 'bl_711', name: '711 Food Trips', limit: 3000, iconKey: 'convenience', styleIdx: 2 },
+                        { id: 'bl_gas', name: 'Gas / Transportation', limit: 7000, iconKey: 'gas', styleIdx: 3 }
                     ];
                     period.budgetLines = cloneLines(sampleLines);
                     if (state.defaultTemplateLines.length === 0) {
@@ -2630,6 +2801,7 @@
                 setupPWAManifestAndIcons();
                 loadState();
                 updateGoogleAuthUI();
+                updateSelectedIconPreview();
                 if (state.activeMonth !== 'ALL') {
                     ensurePeriodExists(state.activeYear, state.activeMonth);
                     el.expenseDate.value = getDefaultDateForActivePeriod();
